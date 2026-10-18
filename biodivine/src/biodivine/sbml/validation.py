@@ -17,23 +17,184 @@ a finding:
 
 from __future__ import annotations
 
-from typing import Iterator, List, Optional
+import enum
+from typing import Any, Iterator, List, Optional
 
 from biodivine_sys import sbml as _sys
 
-from ._convert import wrap
+from ._convert import register, unwrap, wrap
 
-#: Whether an issue is a rule of the SBML specification or a diagnostic of this library.
-RuleKind = _sys.RuleKind
-#: How serious an issue is: ``Severity.ERROR``, ``Severity.WARNING`` or ``Severity.INFO``.
-Severity = _sys.SbmlIssueSeverity
-#: The metadata of one rule.
-RuleDescriptor = _sys.RuleDescriptor
-#: A set of rule descriptors, looked up by rule id.
-RuleSet = _sys.RuleSet
+class Severity(enum.Enum):
+    """How serious an issue is."""
 
-RuleKind.__module__ = "biodivine.sbml"
-Severity.__module__ = "biodivine.sbml"
+    ERROR = "error"
+    WARNING = "warning"
+    INFO = "info"
+
+
+class RuleKind(enum.Enum):
+    """Where a rule comes from: the SBML specification, or the library's own diagnostics."""
+
+    SPEC_RULE = "spec_rule"
+    LIBRARY_LINT = "library_lint"
+
+
+#: The native enumerations are compared by their spelling: they are value objects, not dictionary
+#: keys (the native classes are not hashable).
+_SEVERITIES = {
+    "ERROR": Severity.ERROR,
+    "WARNING": Severity.WARNING,
+    "INFO": Severity.INFO,
+}
+
+_RULE_KINDS = {
+    "SPEC_RULE": RuleKind.SPEC_RULE,
+    "LIBRARY_LINT": RuleKind.LIBRARY_LINT,
+}
+
+_SEVERITY_VALUES = {
+    "error": _sys.SbmlIssueSeverity.ERROR,
+    "warning": _sys.SbmlIssueSeverity.WARNING,
+    "info": _sys.SbmlIssueSeverity.INFO,
+}
+
+_RULE_KIND_VALUES = {
+    "spec_rule": _sys.RuleKind.SPEC_RULE,
+    "library_lint": _sys.RuleKind.LIBRARY_LINT,
+}
+
+
+def _severity(native: Any) -> Severity:
+    """Maps a native severity onto the enumeration of this package."""
+    return _SEVERITIES[native.name()]
+
+
+def _rule_kind(native: Any) -> RuleKind:
+    """Maps a native rule kind onto the enumeration of this package."""
+    return _RULE_KINDS[native.name()]
+
+
+def _unwrap_severity(value: Severity) -> Any:
+    """Maps the enumeration of this package back onto the native one."""
+    return _SEVERITY_VALUES[Severity(value).value]
+
+
+def _unwrap_kind(value: RuleKind) -> Any:
+    """Maps the rule kind of this package back onto the native one."""
+    return _RULE_KIND_VALUES[RuleKind(value).value]
+
+
+class RuleDescriptor:
+    """One rule of a rule set: its id, where it comes from and what it checks.
+
+    A descriptor is metadata, not a check: it names the rule (``id`` - a specification rule number,
+    or a name of the library's own), says whether the rule is a specification rule or a diagnostic
+    (``kind``), how serious a violation is (``severity``) and what the rule is about (``summary``).
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "RuleDescriptor":
+        """Wraps a native descriptor (the conversion registry's entry point)."""
+        return cls(native)
+
+    @staticmethod
+    def new(
+        identifier: str, kind: RuleKind, severity: Severity, summary: str
+    ) -> "RuleDescriptor":
+        """Describes a rule: an id, where it comes from, its severity and a summary."""
+        return RuleDescriptor(
+            _sys.RuleDescriptor.new(
+                identifier, _unwrap_kind(kind), _unwrap_severity(severity), summary
+            )
+        )
+
+    @property
+    def id(self) -> str:
+        """The identifier of the rule."""
+        return self._native.id
+
+    @property
+    def kind(self) -> RuleKind:
+        """Whether this is a specification rule or a diagnostic of the library."""
+        return _rule_kind(self._native.kind)
+
+    @property
+    def severity(self) -> Severity:
+        """How serious a violation of this rule is."""
+        return _severity(self._native.severity)
+
+    @property
+    def summary(self) -> str:
+        """A one-line description of what the rule checks."""
+        return self._native.summary
+
+    def __repr__(self) -> str:
+        return f"RuleDescriptor({self.id!r}, {self.kind.name}, {self.severity.name})"
+
+
+class RuleSet:
+    """A set of rule descriptors, looked up by rule id.
+
+    The library publishes its own set as :attr:`RuleSet.CORE`; an SBML extension publishes its own
+    from the rules it implements. The set is *data*: running a rule set other than the core one is
+    what :meth:`~biodivine.sbml.Document.validate` does with the core set, and a package that
+    implements its own rules registers them on the Rust side (see the extension chapter of the
+    Biodivine Book), so this class exposes the descriptors and their lookup.
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "RuleSet":
+        """Wraps a native rule set (the conversion registry's entry point)."""
+        return cls(native)
+
+    @staticmethod
+    def new(rules: List[RuleDescriptor]) -> "RuleSet":
+        """A rule set from a list of descriptors."""
+        return RuleSet(_sys.RuleSet.new([unwrap(rule) for rule in rules]))
+
+    @property
+    def rules(self) -> List[RuleDescriptor]:
+        """The descriptors of the rules in this set."""
+        return [RuleDescriptor._wrap(rule) for rule in self._native.rules]
+
+    def get(self, identifier: str) -> Optional[RuleDescriptor]:
+        """The descriptor of one rule, or ``None`` when this set has no such rule."""
+        found = self._native.get(identifier)
+        return None if found is None else RuleDescriptor._wrap(found)
+
+    def is_empty(self) -> bool:
+        """Whether the set has no rules."""
+        return self._native.is_empty()
+
+    def is_spec_rule(self, identifier: str) -> bool:
+        """Whether the set has a *specification* rule with this identifier."""
+        return self._native.is_spec_rule(identifier)
+
+    def __len__(self) -> int:
+        return self._native.len()
+
+    def __iter__(self) -> Iterator[RuleDescriptor]:
+        return iter(self.rules)
+
+    def __repr__(self) -> str:
+        return f"RuleSet({len(self)} rules)"
+
+
+#: The rule set of the library: the specification rules it implements, plus its own diagnostics.
+RuleSet.CORE = RuleSet(_sys.RuleSet.CORE)
+
+register(_sys.RuleSet, RuleSet)
+register(_sys.RuleDescriptor, RuleDescriptor)
 
 
 class Issue:
@@ -62,12 +223,12 @@ class Issue:
     @property
     def kind(self) -> RuleKind:
         """Whether the rule is a specification rule or a library lint."""
-        return self._native.kind
+        return _rule_kind(self._native.kind)
 
     @property
     def severity(self) -> Severity:
         """The severity the rule assigns to the issue."""
-        return self._native.severity
+        return _severity(self._native.severity)
 
     @property
     def message(self) -> str:
@@ -82,7 +243,7 @@ class Issue:
     @property
     def is_spec_rule(self) -> bool:
         """Whether the issue is a violation of a rule of the SBML specification."""
-        return bool(self.kind.is_spec_rule)
+        return self.kind is RuleKind.SPEC_RULE
 
     @property
     def is_not_validated(self) -> bool:
