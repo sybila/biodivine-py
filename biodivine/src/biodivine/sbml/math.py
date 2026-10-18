@@ -36,12 +36,233 @@ def _document(document: Any) -> Any:
     """The native XML document behind a document value (or the value itself)."""
     return unwrap(document) if hasattr(document, "_native") else document
 
-MathNodeKind = _sys.MathNodeKind
-MathOperator = _sys.MathOperator
-MathConstant = _sys.MathConstant
-MathSymbol = _sys.MathSymbol
-MathArity = _sys.MathArity
-SbmlUnits = _sys.SbmlUnits
+class _MathValue:
+    """Base of the closed MathML sets: one value of a native enumeration.
+
+    The sets (the operators, the constants, the symbols, the arities and the node kinds) are
+    *closed*: the specification fixes their members, and each member is a value that compares by
+    what it is. A value of this package wraps the native one, so nothing of the native module
+    escapes into a caller's hands.
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> Any:
+        """Wraps a native value (the conversion registry's entry point)."""
+        return cls(native)
+
+    @property
+    def name(self) -> str:
+        """The name of this value: the spelling the document uses."""
+        return self._native.name
+
+    def __repr__(self) -> str:
+        return f"{type(self).__name__}({self.name})"
+
+    def __eq__(self, other: Any) -> bool:
+        return type(other) is type(self) and self._native == other._native
+
+    def __hash__(self) -> int:
+        return hash((type(self).__name__, self.name))
+
+
+class MathArity(_MathValue):
+    """How many arguments an operator takes.
+
+    The native value is a plain marker, so the spelling of each member is kept here, next to the
+    attribute that names it.
+    """
+
+    _NAMES = ("UNARY", "BINARY", "UNARY_OR_BINARY", "NARY")
+
+    @property
+    def name(self) -> str:
+        """The spelling the document uses: ``unary``, ``binary``, ``unary_or_binary`` or ``nary``."""
+        for attribute in MathArity._NAMES:
+            if getattr(MathArity, attribute)._native is self._native:
+                return attribute.lower()
+        raise ValueError(f"{self!r} is not an arity of this module")
+
+    @staticmethod
+    def by_name(name: str) -> MathArity:
+        """The arity a document spells `name`."""
+        attribute = name.upper()
+        if attribute not in MathArity._NAMES:
+            raise ValueError(f"no arity is named {name!r}")
+        return getattr(MathArity, attribute)
+
+
+class MathOperator(_MathValue):
+    """One of the operators the SBML subset of MathML contains."""
+
+    @property
+    def arity(self) -> MathArity:
+        """How many arguments this operator takes."""
+        return MathArity.by_name(self._native.arity)
+
+    @staticmethod
+    def from_name(name: str) -> Optional[MathOperator]:
+        """The operator the document spells `name`, or ``None`` when the subset has no such one."""
+        found = _sys.MathOperator.from_name(name)
+        return None if found is None else MathOperator._wrap(found)
+
+    def node(self, document: Any) -> "MathNode":
+        """The node for this operator, to be used as the operator of an ``apply``."""
+        return MathNode._wrap(self._native.node(_unwrap_document(document)))
+
+
+class MathConstant(_MathValue):
+    """One of the constants the SBML subset of MathML contains."""
+
+    @staticmethod
+    def from_name(name: str) -> Optional[MathConstant]:
+        """The constant the document spells `name`, or ``None`` when the subset has no such one."""
+        found = _sys.MathConstant.from_name(name)
+        return None if found is None else MathConstant._wrap(found)
+
+
+class MathSymbol(_MathValue):
+    """One of the symbols SBML adds to MathML (``time``, ``avogadro``, ``rateOf``, ``delay``)."""
+
+    @property
+    def definition_url(self) -> Optional[str]:
+        """The URL that documents this symbol, when the specification names one."""
+        return self._native.definition_url
+
+    @staticmethod
+    def from_url(url: str) -> Optional[MathSymbol]:
+        """The symbol a URL documents, or ``None`` when no symbol uses it."""
+        found = _sys.MathSymbol.from_url(url)
+        return None if found is None else MathSymbol._wrap(found)
+
+
+class MathNodeKind(_MathValue):
+    """What a node is: a declared element kind, an operator or a constant.
+
+    The class carries one attribute per kind, so a comparison reads as
+    ``node.kind == MathNodeKind.APPLY``.
+    """
+
+    @property
+    def name(self) -> str:
+        """The local name of the element this kind describes."""
+        return self._native.element_name
+
+    @property
+    def element_name(self) -> str:
+        """The local name of the element this kind describes."""
+        return self._native.element_name
+
+    @property
+    def is_declared_element(self) -> bool:
+        """Whether the kind is one this layer wraps in a type of its own."""
+        return self._native.is_declared_element
+
+
+class SbmlUnits:
+    """The `units` attribute of a `cn` element, with the conversions of the specification.
+
+    A `cn` may carry a unit expression (`units="mole"`), and this view reads it as a value: it knows
+    whether the attribute is there, what it says, and it writes a value back.
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "SbmlUnits":
+        return cls(native)
+
+    @staticmethod
+    def new(element: Any) -> "SbmlUnits":
+        """The view of the `units` attribute of `element`."""
+        return SbmlUnits(_sys.SbmlUnits.new(element))
+
+    @property
+    def element(self) -> Any:
+        """The element the attribute lives on."""
+        return wrap(self._native.element)
+
+    def get(self) -> Optional[str]:
+        """The value of the attribute, or ``None`` when it is absent or does not convert."""
+        return self._native.get()
+
+    def get_checked(self) -> Optional[str]:
+        """The value of the attribute, raising when it does not convert."""
+        return self._native.get_checked()
+
+    def set(self, value: Optional[str]) -> None:
+        """Writes the attribute, or removes it when the value is ``None``."""
+        self._native.set(value)
+
+    def set_some(self, value: str) -> None:
+        """Writes the attribute."""
+        self._native.set_some(value)
+
+    def is_set(self) -> bool:
+        """Whether the attribute is there."""
+        return self._native.is_set()
+
+    def clear(self) -> None:
+        """Removes the attribute."""
+        self._native.clear()
+
+
+def _operator(operator: Any) -> Any:
+    """The native operator of an `apply`: a built-in operator, or any node."""
+    if isinstance(operator, MathNode):
+        return unwrap(operator)
+    if isinstance(operator, MathOperator):
+        return operator._native
+    raise TypeError(
+        "the operator of an `apply` is a MathOperator or a MathNode, "
+        f"got {type(operator).__name__}"
+    )
+
+
+def _unwrap_document(document: Any) -> Any:
+    """The native document a constructor takes, from either kind of wrapper."""
+    from ._convert import unwrap
+
+    return unwrap(document)
+
+
+def _copy_members(cls: type, native: Any) -> None:
+    """Copies the members of a native set onto the class of this package.
+
+    The set is closed and the native class carries one attribute per member under the spelling the
+    documentation uses (`MathConstant.EXPONENTIAL_E`, `MathOperator.PLUS`), so the attributes are
+    taken from it rather than repeated here; `ALL` becomes a list of wrapped values.
+    """
+    for attribute in dir(native):
+        if not attribute.isupper():
+            continue
+        value = getattr(native, attribute)
+        if isinstance(value, list):
+            setattr(cls, attribute, [cls._wrap(member) for member in value])
+        else:
+            setattr(cls, attribute, cls._wrap(value))
+
+
+for _class, _native in (
+    (MathArity, _sys.MathArity),
+    (MathOperator, _sys.MathOperator),
+    (MathConstant, _sys.MathConstant),
+    (MathSymbol, _sys.MathSymbol),
+    (MathNodeKind, _sys.MathNodeKind),
+):
+    _copy_members(_class, _native)
+    register(_native, _class)
+
+
+
+register(_sys.SbmlUnits, SbmlUnits)
 
 
 class MathNode:
@@ -64,8 +285,8 @@ class MathNode:
 
     @property
     def kind(self) -> MathNodeKind:
-        """What this node is: its element name, as a :class:`MathNodeKind` value."""
-        return self._native.kind
+        """What this node is, as a :class:`MathNodeKind` value."""
+        return MathNodeKind._wrap(self._native.kind)
 
     @property
     def element_name(self) -> str:
@@ -114,7 +335,11 @@ class MathNode:
     # -- the construction helpers --------------------------------------------------------------
 
     @staticmethod
-    def apply(document: Any, operator: Union[MathOperator, "MathNode"], arguments: List["MathNode"]) -> "MathNode":
+    def apply(
+        document: Any,
+        operator: Union[MathOperator, "MathNode"],
+        arguments: List["MathNode"],
+    ) -> "MathNode":
         """An ``<apply>`` element: ``operator`` applied to ``arguments``.
 
         The operator is either a built-in operator of the subset (``MathOperator.TIMES``) or any
@@ -122,7 +347,7 @@ class MathNode:
         """
         native = _sys.MathNode.apply(
             _document(document),
-            unwrap(operator) if isinstance(operator, MathNode) else operator,
+            _operator(operator),
             [unwrap(argument) for argument in arguments],
         )
         return MathNode._wrap(native)
