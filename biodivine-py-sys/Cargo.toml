@@ -38,7 +38,19 @@ workspace = true
 #
 #     biodivine-lib-xml-dom-py-sys = { path = "../../biodivine-lib-xml-dom/biodivine-lib-xml-dom-py-sys" }
 [dependencies]
-biodivine-lib-xml-dom-py-sys = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.1.0" }
+# Inside the `biodivine` workspace both wrappers come from the checkouts next to this repository.
+# They must come from the *same* source: `biodivine-lib-sbml` pins `biodivine-lib-xml-dom` by path,
+# so a `git`-pinned XML DOM `_sys` crate next to a path-pinned one inside `biodivine-lib-sbml-py-sys`
+# would put two copies of `biodivine_lib_xml_dom` in one graph (two Rust types for one Python class).
+# The released form of each line is a git dependency pinned to a tag, e.g.
+#
+#     biodivine-lib-xml-dom-py-sys = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.1.0" }
+#     biodivine-lib-sbml-py-sys = { git = "https://github.com/sybila/biodivine-lib-sbml", tag = "v0.1.0" }
+#
+# which is what a standalone clone of this repository uses; the book's `python-env` target overrides
+# the paths for the checkout next to it.
+biodivine-lib-xml-dom-py-sys = { path = "../../biodivine-lib-xml-dom/biodivine-lib-xml-dom-py-sys" }
+biodivine-lib-sbml-py-sys = { path = "../../biodivine-lib-sbml/biodivine-lib-sbml-py-sys" }
 pyo3 = { version = "0.29", features = ["macros"] }
 
 [dev-dependencies]

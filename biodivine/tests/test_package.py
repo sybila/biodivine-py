@@ -24,9 +24,10 @@ def _workspace_version() -> str:
 
 
 def test_every_library_is_a_submodule() -> None:
-    assert biodivine.__all__ == ["__version__", "xml_dom"]
-    assert biodivine_sys.__all__ == ["__version__", "xml_dom"]
+    assert biodivine.__all__ == ["__version__", "sbml", "xml_dom"]
+    assert biodivine_sys.__all__ == ["__version__", "xml_dom", "sbml"]
     assert isinstance(biodivine.xml_dom, ModuleType)
+    assert isinstance(biodivine.sbml, ModuleType)
 
 
 def test_the_versions_agree() -> None:
@@ -52,6 +53,10 @@ def test_the_public_api_listing_runs() -> None:
     assert listing == sorted(listing)
     assert "biodivine.xml_dom.Document (re-exported from .document)" in listing
     assert "biodivine.xml_dom.document.Document: class Document" in listing
+    assert "biodivine.sbml.Document (re-exported from .document)" in listing
+    assert "biodivine.sbml.read (re-exported from .document)" in listing
+    assert "biodivine.sbml.document.Document: class Document" in listing
+    assert "biodivine.sbml.list.SbmlList: class SbmlList" in listing
 
 
 def test_native_submodules_are_importable_by_name() -> None:

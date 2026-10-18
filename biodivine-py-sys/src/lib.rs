@@ -8,6 +8,7 @@
 //! | submodule | `_sys` crate | Rust library |
 //! | --- | --- | --- |
 //! | `biodivine_sys.xml_dom` | `biodivine-lib-xml-dom-py-sys` | `biodivine-lib-xml-dom` |
+//! | `biodivine_sys.sbml` | `biodivine-lib-sbml-py-sys` | `biodivine-lib-sbml` |
 //!
 //! # Why one extension
 //!
@@ -59,9 +60,13 @@ pub fn biodivine_sys(module: &Bound<'_, PyModule>) -> PyResult<()> {
     // The version of the extension (and of the `biodivine` package that pins it). Each submodule
     // reports the version of the library it wraps as its own `__version__`.
     module.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    // `add_submodule` appends each submodule to `__all__`.
     module.add("__all__", PyList::new(module.py(), ["__version__"])?)?;
 
     add_submodule(module, "xml_dom", biodivine_lib_xml_dom_sys::register)?;
+    // The SBML wrappers build on the XML DOM ones: an SBML object's `element` is xml-dom's
+    // `Element`, so the two submodules share one Python class per XML type.
+    add_submodule(module, "sbml", biodivine_lib_sbml_sys::register)?;
 
     Ok(())
 }

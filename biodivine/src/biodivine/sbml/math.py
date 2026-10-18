@@ -1,0 +1,358 @@
+"""MathML formulas, as typed Python objects.
+
+An SBML formula is a tree of MathML elements, and this module exposes it as a tree of
+:class:`MathNode` objects: a node knows what it is (:attr:`MathNode.kind`), which children it has
+(:attr:`MathNode.children`), and how to build the next node (the construction helpers). The subset
+is the one SBML permits, and the operators, constants and symbols it contains are closed sets, so
+:class:`MathOperator`, :class:`MathConstant` and :class:`MathSymbol` name their values as attributes
+(``MathOperator.TIMES``, ``MathConstant.PI``).
+
+A formula lives in a ``<math>`` element: :class:`Math` is that element (the value of
+``kinetic_law.math``), and :meth:`Math.set_expression` attaches a node tree to it.
+
+Example::
+
+    from biodivine import sbml
+
+    document = sbml.reads(source)
+    law = document.model.create_reactions()   # ... a reaction, in practice
+    formula = sbml.MathNode.apply(
+        document.root.document,
+        sbml.MathOperator.TIMES,
+        [sbml.MathNode.ci(document.root.document, "k"), sbml.MathNode.integer(document.root.document, 2)],
+    )
+"""
+
+from __future__ import annotations
+
+from typing import Any, List, Optional, Union
+
+from biodivine_sys import sbml as _sys
+
+from ._convert import register, unwrap, wrap
+
+
+def _document(document: Any) -> Any:
+    """The native XML document behind a document value (or the value itself)."""
+    return unwrap(document) if hasattr(document, "_native") else document
+
+MathNodeKind = _sys.MathNodeKind
+MathOperator = _sys.MathOperator
+MathConstant = _sys.MathConstant
+MathSymbol = _sys.MathSymbol
+MathArity = _sys.MathArity
+SbmlUnits = _sys.SbmlUnits
+
+
+class MathNode:
+    """One node of an SBML formula.
+
+    A node is a *view* of one MathML element: reading it reads the document, and building one
+    creates a detached element that is attached with :meth:`push` or
+    :meth:`Math.set_expression`. The construction helpers take the document the new elements belong
+    to (an :class:`biodivine.xml_dom.Document`).
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "MathNode":
+        return cls(native)
+
+    @property
+    def kind(self) -> MathNodeKind:
+        """What this node is: its element name, as a :class:`MathNodeKind` value."""
+        return self._native.kind
+
+    @property
+    def element_name(self) -> str:
+        """The local name of the element this node is (e.g. ``"ci"`` or ``"plus"``)."""
+        return self._native.element_name
+
+    @property
+    def children(self) -> List["MathNode"]:
+        """The child nodes that are in the SBML subset, in document order."""
+        return [MathNode._wrap(child) for child in self._native.children]
+
+    @property
+    def raw_children(self) -> List[Any]:
+        """Every child element, including the ones outside the subset."""
+        return [wrap(child) for child in self._native.raw_children]
+
+    @property
+    def parent(self) -> Optional["MathNode"]:
+        """The parent node, or ``None`` when this node is the root of its formula."""
+        native = self._native.parent
+        return None if native is None else MathNode._wrap(native)
+
+    @property
+    def element(self) -> Any:
+        """The XML element of this node (an :class:`biodivine.xml_dom.Element`)."""
+        return wrap(self._native.element)
+
+    def push(self, node: "MathNode") -> None:
+        """Appends a node as the last child of this node."""
+        self._native.push(unwrap(node))
+
+    def set_children(self, nodes: List["MathNode"]) -> None:
+        """Replaces every child of this node."""
+        self._native.set_children([unwrap(node) for node in nodes])
+
+    def clear_children(self) -> None:
+        """Removes every child of this node."""
+        self._native.clear_children()
+
+    @staticmethod
+    def try_from_element(element: Any) -> Optional["MathNode"]:
+        """The node view of an element, or ``None`` when it is outside the subset."""
+        native = _sys.MathNode.try_from_element(element)
+        return None if native is None else MathNode._wrap(native)
+
+    # -- the construction helpers --------------------------------------------------------------
+
+    @staticmethod
+    def apply(document: Any, operator: Union[MathOperator, "MathNode"], arguments: List["MathNode"]) -> "MathNode":
+        """An ``<apply>`` element: ``operator`` applied to ``arguments``.
+
+        The operator is either a built-in operator of the subset (``MathOperator.TIMES``) or any
+        node, which is how a formula calls a ``functionDefinition`` or uses a ``csymbol``.
+        """
+        native = _sys.MathNode.apply(
+            _document(document),
+            unwrap(operator) if isinstance(operator, MathNode) else operator,
+            [unwrap(argument) for argument in arguments],
+        )
+        return MathNode._wrap(native)
+
+    @staticmethod
+    def ci(document: Any, symbol: str) -> "MathNode":
+        """A ``<ci>`` element: a reference to an identifier of the model."""
+        return MathNode._wrap(_sys.MathNode.ci(_document(document), symbol))
+
+    @staticmethod
+    def cn(document: Any, payload: str) -> "MathNode":
+        """A ``<cn>`` element with the given payload (the spelling the document uses)."""
+        return MathNode._wrap(_sys.MathNode.cn(_document(document), payload))
+
+    @staticmethod
+    def integer(document: Any, value: int) -> "MathNode":
+        """A ``<cn>`` element holding an integer."""
+        return MathNode._wrap(_sys.MathNode.integer(_document(document), value))
+
+    @staticmethod
+    def real(document: Any, value: float) -> "MathNode":
+        """A ``<cn>`` element holding a real number."""
+        return MathNode._wrap(_sys.MathNode.real(_document(document), value))
+
+    @staticmethod
+    def rational(document: Any, numerator: int, denominator: int) -> "MathNode":
+        """A ``<cn>`` element holding a rational number."""
+        return MathNode._wrap(_sys.MathNode.rational(_document(document), numerator, denominator))
+
+    @staticmethod
+    def e_notation(document: Any, mantissa: float, exponent: int) -> "MathNode":
+        """A ``<cn>`` element holding a number in e-notation."""
+        return MathNode._wrap(_sys.MathNode.e_notation(_document(document), mantissa, exponent))
+
+    @staticmethod
+    def sep(document: Any) -> "MathNode":
+        """A ``<sep/>`` element."""
+        return MathNode._wrap(_sys.MathNode.sep(document))
+
+    @staticmethod
+    def csymbol(document: Any, symbol: MathSymbol, name: str) -> "MathNode":
+        """A ``<csymbol>`` element for one of the SBML symbols (``time``, ``avogadro``, …)."""
+        return MathNode._wrap(_sys.MathNode.csymbol(_document(document), symbol, name))
+
+    @staticmethod
+    def bvar(document: Any, name: str) -> "MathNode":
+        """A ``<bvar>`` element bound to ``name``."""
+        return MathNode._wrap(_sys.MathNode.bvar(_document(document), name))
+
+    @staticmethod
+    def apply_with(document: Any, operator: "MathNode", arguments: List["MathNode"]) -> "MathNode":
+        """An ``<apply>`` element whose operator is any node (a ``csymbol``, a ``ci``, ...)."""
+        return MathNode._wrap(
+            _sys.MathNode.apply_with(
+                _document(document), unwrap(operator), [unwrap(argument) for argument in arguments]
+            )
+        )
+
+    @staticmethod
+    def csymbol_with_url(document: Any, url: str, name: str) -> "MathNode":
+        """A ``<csymbol>`` element whose definition URL is given as a string."""
+        return MathNode._wrap(_sys.MathNode.csymbol_with_url(_document(document), url, name))
+
+    @staticmethod
+    def lambda_(document: Any, arguments: List[str], body: "MathNode") -> "MathNode":
+        """A ``<lambda>`` element over ``arguments`` with ``body``.
+
+        The name has a trailing underscore because ``lambda`` is a Python keyword; the Rust API calls
+        it ``lambda``.
+        """
+        # `lambda` is a Python keyword, so the native name is reached through `getattr`.
+        return MathNode._wrap(getattr(_sys.MathNode, "lambda")(_document(document), arguments, unwrap(body)))
+
+    @staticmethod
+    def degree(document: Any, value: "MathNode") -> "MathNode":
+        """A ``<degree>`` element (the degree of a ``<root>``)."""
+        return MathNode._wrap(_sys.MathNode.degree(_document(document), unwrap(value)))
+
+    @staticmethod
+    def logbase(document: Any, value: "MathNode") -> "MathNode":
+        """A ``<logbase>`` element (the base of a ``<log>``)."""
+        return MathNode._wrap(_sys.MathNode.logbase(_document(document), unwrap(value)))
+
+    @staticmethod
+    def piece(document: Any, value: "MathNode", condition: "MathNode") -> "MathNode":
+        """A ``<piece>`` element: ``value`` when ``condition`` holds."""
+        return MathNode._wrap(_sys.MathNode.piece(_document(document), unwrap(value), unwrap(condition)))
+
+    @staticmethod
+    def otherwise(document: Any, value: "MathNode") -> "MathNode":
+        """An ``<otherwise>`` element (the default branch of a ``<piecewise>``)."""
+        return MathNode._wrap(_sys.MathNode.otherwise(_document(document), unwrap(value)))
+
+    @staticmethod
+    def semantics(document: Any, body: "MathNode", annotations: List["MathNode"]) -> "MathNode":
+        """A ``<semantics>`` element over ``body`` with the given annotations."""
+        return MathNode._wrap(
+            _sys.MathNode.semantics(
+                _document(document), unwrap(body), [unwrap(annotation) for annotation in annotations]
+            )
+        )
+
+    @staticmethod
+    def annotation(document: Any, encoding: str, text: str) -> "MathNode":
+        """An ``<annotation>`` element with the given encoding and text."""
+        return MathNode._wrap(_sys.MathNode.annotation(_document(document), encoding, text))
+
+    @staticmethod
+    def annotation_xml(document: Any, encoding: str) -> "MathNode":
+        """An ``<annotation-xml>`` element with the given encoding."""
+        return MathNode._wrap(_sys.MathNode.annotation_xml(_document(document), encoding))
+
+    @staticmethod
+    def piecewise(document: Any, pieces: List[Any], otherwise: Optional["MathNode"] = None) -> "MathNode":
+        """A ``<piecewise>`` element; each piece is a ``(value, condition)`` pair."""
+        return MathNode._wrap(
+            _sys.MathNode.piecewise(
+                _document(document),
+                [(unwrap(value), unwrap(condition)) for value, condition in pieces],
+                None if otherwise is None else unwrap(otherwise),
+            )
+        )
+
+    @staticmethod
+    def root(document: Any, radicand: "MathNode", degree: Optional["MathNode"] = None) -> "MathNode":
+        """A ``<root>`` application of ``radicand`` with an optional ``degree``."""
+        return MathNode._wrap(
+            _sys.MathNode.root(
+                _document(document),
+                unwrap(radicand),
+                None if degree is None else unwrap(degree),
+            )
+        )
+
+    @staticmethod
+    def log(document: Any, argument: "MathNode", base: Optional["MathNode"] = None) -> "MathNode":
+        """A ``<log>`` application of ``argument`` with an optional ``base``."""
+        return MathNode._wrap(
+            _sys.MathNode.log(
+                _document(document),
+                unwrap(argument),
+                None if base is None else unwrap(base),
+            )
+        )
+
+    def __str__(self) -> str:
+        return str(self._native)
+
+    def __repr__(self) -> str:
+        return f"MathNode({self.element_name})"
+
+    def __eq__(self, other: object) -> bool:
+        if not isinstance(other, MathNode):
+            return NotImplemented
+        return self.element == other.element
+
+    def __hash__(self) -> int:
+        return hash(str(self.element))
+
+
+class Math:
+    """The ``<math>`` element that holds a formula (the value of ``kinetic_law.math``).
+
+    The formula itself is a tree of :class:`MathNode` objects; this class is the element that holds
+    the tree, and :meth:`set_expression` attaches one.
+    """
+
+    __slots__ = ("_native",)
+
+    def __init__(self, native: Any) -> None:
+        object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "Math":
+        return cls(native)
+
+    @property
+    def expression(self) -> Optional["MathNode"]:
+        """The formula of this element as a typed node, or ``None`` when it is empty."""
+        native = self._native.expression
+        return None if native is None else MathNode._wrap(native)
+
+    @property
+    def node(self) -> "MathNode":
+        """The formula of this element as a typed node.
+
+        Raises:
+            ValueError: if the element does not hold a formula of the SBML subset.
+        """
+        return MathNode._wrap(self._native.node)
+
+    @property
+    def nodes(self) -> List["MathNode"]:
+        """Every child node of the formula, in document order."""
+        return [MathNode._wrap(node) for node in self._native.nodes]
+
+    @property
+    def element(self) -> Any:
+        """The XML element of this object (an :class:`biodivine.xml_dom.Element`)."""
+        return wrap(self._native.element)
+
+    def set_expression(self, expression: "MathNode") -> None:
+        """Replaces the formula of this element with ``expression``."""
+        self._native.set_expression(unwrap(expression))
+
+    def push(self, node: "MathNode") -> None:
+        """Appends a node as a child of this element."""
+        self._native.push(unwrap(node))
+
+    def clear(self) -> None:
+        """Removes every child of this element."""
+        self._native.clear()
+
+    def __repr__(self) -> str:
+        return f"Math({self._native})"
+
+    def __str__(self) -> str:
+        return str(self._native)
+
+
+register(_sys.MathNode, MathNode)
+register(_sys.Math, Math)
+
+__all__ = [
+    "Math",
+    "MathArity",
+    "MathConstant",
+    "MathNode",
+    "MathNodeKind",
+    "MathOperator",
+    "MathSymbol",
+    "SbmlUnits",
+]

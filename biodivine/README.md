@@ -6,6 +6,7 @@ package, and every submodule is an idiomatic Python layer over a Rust implementa
 | submodule | what it does | Rust crate |
 | --- | --- | --- |
 | `biodivine.xml_dom` | build, parse, edit, validate and serialize XML documents, with full namespace support and thread-safe documents | [`biodivine-lib-xml-dom`](https://github.com/sybila/biodivine-lib-xml-dom) |
+| `biodivine.sbml` | read, edit and validate SBML documents, including their MathML formulas and the SBML packages (FBC, Layout, Qual) | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
 
 ```sh
 pip install biodivine
@@ -35,6 +36,35 @@ assert document.is_valid()
 assert document.write() == (
     '<ex:root xmlns:ex="http://example.com"><ex:child>Hello, World!</ex:child></ex:root>'
 )
+```
+
+## SBML
+
+```python
+from biodivine import sbml
+
+source = """<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
+  <model>
+    <listOfCompartments><compartment id="c1" constant="true"/></listOfCompartments>
+  </model>
+</sbml>"""
+
+document = sbml.reads(source)                    # or sbml.read("model.sbml")
+print(document.level, document.version)          # 3 2
+
+for issue in document.validate():
+    print(issue.rule, issue.severity, issue.message)
+
+species = document.model.create_species()
+item = sbml.Species.new_empty(document)
+item.id = "s1"
+item.compartment = "c1"
+item.has_only_substance_units = False
+item.boundary_condition = False
+item.constant = False
+species.append(item)
+
+assert document.is_valid
 ```
 
 ## How it fits together

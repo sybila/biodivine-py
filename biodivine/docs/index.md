@@ -6,6 +6,7 @@ package, implemented in Rust and wrapped in idiomatic Python classes:
 | module | what it does |
 | --- | --- |
 | {doc}`biodivine.xml_dom <xml_dom/index>` | build, parse, edit, validate and serialize XML documents, with full namespace support and thread-safe documents |
+| {doc}`biodivine.sbml <sbml/index>` | read, edit and validate SBML documents, including their MathML formulas and the SBML packages |
 
 ## Installation
 
@@ -63,4 +64,5 @@ documentation of each library describes its design in depth.
 :maxdepth: 2
 :caption: Libraries
 xml_dom/index
+sbml/index
 ```

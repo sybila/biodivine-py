@@ -11,8 +11,10 @@ from .name import QualifiedName
 from .namespace import Namespace
 from .node import Node
 
-if TYPE_CHECKING:  # pragma: no cover - import cycle is broken on purpose
-    from .document import Document
+if TYPE_CHECKING:
+    # Imported under a name of its own so the annotations can say which `Document` they mean: the
+    # package has one per library, and an unqualified `Document` is ambiguous in the reference.
+    from . import document as xml_dom_document  # pragma: no cover - import cycle is broken on purpose
 
 NameLike = Union[QualifiedName, str, Tuple[str, Union[Namespace, str, None]]]
 
@@ -20,7 +22,7 @@ NameLike = Union[QualifiedName, str, Tuple[str, Union[Namespace, str, None]]]
 class Element(Node):
     """A handle to an element node.
 
-    Inherits the whole tree API from :class:`Node` (so ``element.children()``, ``element.detach()``
+    Inherits the whole tree API from :class:`~biodivine.xml_dom.Node` (so ``element.children()``, ``element.detach()``
     and friends work directly) and adds the element-specific surface: the expanded name, attributes
     and namespace declarations. Elements are created by :meth:`Document.create_element`; the class
     has no public constructor.
@@ -200,11 +202,11 @@ class Element(Node):
         """A detached copy of this element without children, in the same document."""
         return Element._wrap(self._element.shallow_clone())
 
-    def deep_clone_into(self, target: "Document") -> "Element":
+    def deep_clone_into(self, target: "xml_dom_document.Document") -> "Element":
         """A detached deep copy of this element in ``target``."""
         return Element._wrap(self._element.deep_clone_into(_convert.unwrap_document(target)))
 
-    def shallow_clone_into(self, target: "Document") -> "Element":
+    def shallow_clone_into(self, target: "xml_dom_document.Document") -> "Element":
         """A detached copy of this element (no children) in ``target``."""
         return Element._wrap(
             self._element.shallow_clone_into(_convert.unwrap_document(target))
