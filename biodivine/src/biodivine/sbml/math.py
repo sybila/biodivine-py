@@ -126,7 +126,17 @@ class MathConstant(_MathValue):
 
 
 class MathSymbol(_MathValue):
-    """One of the symbols SBML adds to MathML (``time``, ``avogadro``, ``rateOf``, ``delay``)."""
+    """One of the symbols SBML adds to MathML (``time``, ``avogadro``, ``rateOf``, ``delay``).
+
+    A symbol is identified by the URL that documents it rather than by a name of its own, so the
+    ``name`` of a symbol is the last segment of that URL (``time``, ``avogadro``, ``rateOf``,
+    ``delay``) and the class carries one attribute per symbol.
+    """
+
+    @property
+    def name(self) -> str:
+        """The name of this symbol: the last segment of its URL."""
+        return (self._native.definition_url or "").rpartition("/")[2]
 
     @property
     def definition_url(self) -> Optional[str]:
