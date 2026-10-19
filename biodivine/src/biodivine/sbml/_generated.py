@@ -308,10 +308,10 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new_empty", "try_from_element"],
     },
     "Model": {
-        "attributes": ["area_units", "conversion_factor", "extent_units", "id", "length_units", "meta_id", "name", "sbml_root", "sbo_term", "strict", "substance_units", "time_units", "volume_units", "xml_element"],
+        "attributes": ["active_objective", "area_units", "conversion_factor", "extent_units", "id", "length_units", "meta_id", "name", "sbml_root", "sbo_term", "strict", "substance_units", "time_units", "volume_units", "xml_element"],
         "children": ["annotation", "notes"],
         "lists": ["compartments", "constraints", "events", "function_definitions", "gene_products", "initial_assignments", "layouts", "objectives", "parameters", "qual_species", "reactions", "rules", "species", "transitions", "unit_definitions"],
-        "methods": ["is_element"],
+        "methods": ["is_element", "set_active_objective"],
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "default", "element_names", "for_child_element", "matches_element", "new_empty", "try_from_element"],
     },
     "ModifierSpeciesReference": {

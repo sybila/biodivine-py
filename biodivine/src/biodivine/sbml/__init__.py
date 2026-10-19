@@ -63,7 +63,7 @@ Two distinctions matter when reading a report:
 * a **specification rule** (``issue.is_spec_rule``) is a rule of the SBML standard, and its id is
   the id the specification gives it;
 * a **library lint** is a diagnostic of this library (``not-validated``, ``unused-namespace``,
-  ``unmodelled-level``): the document is valid SBML without it.
+  ``unmodelled-level``, ``unmodelled-package``): the document is valid SBML without it.
 
 Which documents resolve a model is worth knowing before reading a report:
 

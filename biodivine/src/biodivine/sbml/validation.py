@@ -202,8 +202,9 @@ class Issue:
 
     An issue of a *specification rule* has the rule id the specification gives it (``10301``,
     ``fbc-21207``, …). An issue of a *library lint* has a name of its own (``not-validated``,
-    ``unused-namespace``, ``unmodelled-level``): the document is valid SBML without it, and the
-    library reports it because a caller should know. :attr:`kind` tells the two apart.
+    ``unused-namespace``, ``unmodelled-level``, ``unmodelled-package``): the document is valid SBML
+    without it, and the library reports it because a caller should know. :attr:`kind` tells the two
+    apart.
     """
 
     __slots__ = ("_native",)

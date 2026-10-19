@@ -86,8 +86,8 @@ else:
 
 Two distinctions matter when reading a report: a **specification rule** (`issue.is_spec_rule`) is a
 rule of the SBML standard with the id the specification gives it, while a **library lint**
-(`not-validated`, `unused-namespace`, `unmodelled-level`) is a diagnostic of this library — the
-document is valid SBML without it.
+(`not-validated`, `unused-namespace`, `unmodelled-level`, `unmodelled-package`) is a diagnostic of
+this library — the document is valid SBML without it.
 
 Which documents resolve a model:
 
