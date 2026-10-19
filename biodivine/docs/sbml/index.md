@@ -2,9 +2,14 @@
 
 `biodivine.sbml` reads, edits and validates Systems Biology Markup Language documents: the model
 (compartments, species, reactions, rules, events, …), the MathML formulas of a model, and the SBML
-packages (FBC, Layout, Qual). The implementation is the Rust crate `biodivine-lib-sbml`; this module
-is the Pythonic layer on top of it, so the behaviour — down to the error messages and the rule ids —
-is the same in both languages.
+packages (FBC, Layout, Qual, comp). The implementation is the Rust crate `biodivine-lib-sbml`; this
+module is the Pythonic layer on top of it, so the behaviour — down to the error messages and the rule
+ids — is the same in both languages.
+
+A package's *types* and its *rules* are separate matters: a document's package content is readable as
+objects for every package this module types, and how many of a package's validation rules are checked
+is a property of the library, not of this layer. `comp`, for example, is typed in full and 28 of its
+101 rules are checked; the `biodivine-lib-sbml` documentation of each package has the detail.
 
 The layers are visible in the import path:
 
@@ -53,9 +58,9 @@ assert 'id="s1"' in document.to_string()
 ## The object model
 
 Every SBML object type is a class of this module (`Model`, `Species`, `Compartment`, `Reaction`,
-`Parameter`, `Event`, the rule variants, the FBC/Layout/Qual types, …), and an object is a *view* of
-one element of one document: reading an object reads the document, and editing an object edits the
-document in place. Three shapes cover the whole model:
+`Parameter`, `Event`, the rule variants, the FBC/Layout/Qual/comp types, …), and an object is a
+*view* of one element of one document: reading an object reads the document, and editing an object
+edits the document in place. Three shapes cover the whole model:
 
 | shape | example | what it does |
 | --- | --- | --- |
@@ -122,7 +127,7 @@ formula.set_expression(node)
 ## Extending the library
 
 The data an SBML extension needs is part of this module: the namespace constants (`NS_FBC`,
-`NS_LAYOUT`, `NS_QUAL`, …), the predicates (`is_package_namespace_of`), and
+`NS_LAYOUT`, `NS_QUAL`, `NS_COMP`, …), the predicates (`is_package_namespace_of`), and
 {meth}`~biodivine.sbml.Document.activate_package`. The rule table is exposed as data
 ({class}`~biodivine.sbml.RuleSet`, {class}`~biodivine.sbml.RuleDescriptor`), so a package can look up
 its own rules and report its own issues through {class}`~biodivine.sbml.Issue`. *Injecting* a

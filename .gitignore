@@ -12,3 +12,4 @@ biodivine/docs/_build
 # `make coverage`
 .coverage
 coverage.xml
+.DS_Store

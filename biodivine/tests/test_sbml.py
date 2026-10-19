@@ -210,6 +210,64 @@ def test_identity_helpers_and_casts():
     assert sbml.RateRule.try_cast_from_super(supertype) is None
 
 
+L3V1_COMP = """<?xml version="1.0" encoding="UTF-8"?>
+<sbml xmlns="http://www.sbml.org/sbml/level3/version1/core"
+      xmlns:comp="http://www.sbml.org/sbml/level3/version1/comp/version1"
+      level="3" version="1" comp:required="true">
+  <model id="outer">
+    <listOfCompartments><compartment id="c" constant="true"/></listOfCompartments>
+    <comp:listOfSubmodels><comp:submodel comp:id="s" comp:modelRef="inner"/></comp:listOfSubmodels>
+  </model>
+  <comp:listOfModelDefinitions>
+    <comp:modelDefinition id="inner">
+      <listOfSpecies>
+        <species id="x" compartment="c" hasOnlySubstanceUnits="true"
+                 boundaryCondition="false" constant="false"/>
+      </listOfSpecies>
+      <comp:listOfPorts><comp:port comp:id="p" comp:idRef="x"/></comp:listOfPorts>
+    </comp:modelDefinition>
+  </comp:listOfModelDefinitions>
+  <comp:listOfExternalModelDefinitions>
+    <comp:externalModelDefinition comp:id="ext" comp:source="other.xml"/>
+  </comp:listOfExternalModelDefinitions>
+</sbml>"""
+
+
+def test_composed_model():
+    """The comp package's document-level lists and the objects beside the model.
+
+    A definition is a model under another element name, so its content is reached through
+    ``upcast()``; a port is a reference with an identifier, so the attributes it points through
+    are reached the same way. Both are the Rust API's shapes, not a Python-only invention.
+    """
+    document = sbml.reads(L3V1_COMP)
+
+    definitions = document.model_definitions
+    assert definitions is not None
+    assert [item.id for item in definitions] == ["inner"]
+
+    external = document.external_model_definitions
+    assert external is not None
+    assert [(item.id, item.source) for item in external] == [("ext", "other.xml")]
+
+    inner = definitions[0].upcast()
+    assert [species.id for species in inner.species] == ["x"]
+    assert [(port.id, port.upcast().id_ref) for port in inner.ports] == [("p", "x")]
+
+    assert [(submodel.id, submodel.model_ref) for submodel in document.model.submodels] == [
+        ("s", "inner")
+    ]
+
+    # The package is typed, so nothing reports its content as unchecked, and this document satisfies
+    # every rule the library checks for it.
+    assert [issue.rule for issue in document.validate()] == []
+
+    # A document that does not use the package has neither list.
+    plain = sbml.reads(L3V2)
+    assert plain.model_definitions is None
+    assert plain.external_model_definitions is None
+
+
 def test_mathml():
     document = sbml.reads(L3V2)
     model = document.model

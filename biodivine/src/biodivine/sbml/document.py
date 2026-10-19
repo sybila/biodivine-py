@@ -27,7 +27,7 @@ Example::
 
 from __future__ import annotations
 
-from typing import Any, Optional, Union
+from typing import Any, List, Optional, Union
 
 from biodivine_sys import sbml as _sys
 
@@ -109,6 +109,31 @@ class Document:
     def create_model(self) -> Any:
         """Creates the ``<model>`` element if it does not exist, and returns it."""
         return wrap(self._native.create_model())
+
+    # The Hierarchical Model Composition package puts the models a document *defines* beside its
+    # model, as children of the ``<sbml>`` container; the two lists below are the only accessors of
+    # the document that a package adds to it.
+
+    @property
+    def model_definitions(self) -> Optional[List[Any]]:
+        """The ``<comp:modelDefinition>`` objects of this document, or ``None``.
+
+        A definition is a whole model that exists for later use: the
+        :class:`~biodivine.sbml.ModelDefinition` class is that model, and ``upcast()`` of it gives
+        the core :class:`~biodivine.sbml.Model` view with the usual accessors.
+        """
+        native = self._native.model_definitions
+        return None if native is None else [wrap(item) for item in native]
+
+    @property
+    def external_model_definitions(self) -> Optional[List[Any]]:
+        """The ``<comp:externalModelDefinition>`` objects of this document, or ``None``.
+
+        An external definition names a model in another file (``comp:source``); this library reads
+        and writes the reference and does not open the other file.
+        """
+        native = self._native.external_model_definitions
+        return None if native is None else [wrap(item) for item in native]
 
     @property
     def root(self) -> Any:
