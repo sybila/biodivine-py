@@ -272,6 +272,13 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "methods": ["is_element"],
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new", "new_empty", "try_from_element"],
     },
+    "Group": {
+        "attributes": ["id", "kind", "member_list_id", "member_list_name", "meta_id", "name", "sbml_root", "sbo_term", "xml_element"],
+        "children": ["annotation", "notes", "replaced_by"],
+        "lists": ["members", "replaced_elements"],
+        "methods": ["is_element"],
+        "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new", "new_empty", "try_from_element"],
+    },
     "InitialAssignment": {
         "attributes": ["id", "math_node", "meta_id", "name", "sbml_root", "sbo_term", "symbol", "xml_element"],
         "children": ["annotation", "math", "notes", "replaced_by"],
@@ -321,10 +328,17 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "methods": ["is_element"],
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new_empty", "try_from_element"],
     },
+    "Member": {
+        "attributes": ["id", "id_ref", "meta_id", "meta_id_ref", "name", "sbml_root", "sbo_term", "xml_element"],
+        "children": ["annotation", "notes", "replaced_by"],
+        "lists": ["replaced_elements"],
+        "methods": ["is_element"],
+        "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new", "new_empty", "try_from_element"],
+    },
     "Model": {
         "attributes": ["active_objective", "area_units", "conversion_factor", "extent_units", "id", "length_units", "meta_id", "name", "sbml_root", "sbo_term", "strict", "substance_units", "time_units", "volume_units", "xml_element"],
         "children": ["annotation", "notes", "replaced_by"],
-        "lists": ["compartments", "constraints", "events", "function_definitions", "gene_products", "initial_assignments", "layouts", "objectives", "parameters", "ports", "qual_species", "reactions", "replaced_elements", "rules", "species", "submodels", "transitions", "unit_definitions"],
+        "lists": ["compartments", "constraints", "events", "function_definitions", "gene_products", "groups", "initial_assignments", "layouts", "objectives", "parameters", "ports", "qual_species", "reactions", "replaced_elements", "rules", "species", "submodels", "transitions", "unit_definitions"],
         "methods": ["is_element", "set_active_objective"],
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "default", "element_names", "for_child_element", "matches_element", "new_empty", "try_from_element"],
     },
