@@ -145,6 +145,7 @@ NS_LAYOUT = _sys.NS_LAYOUT
 NS_QUAL = _sys.NS_QUAL
 NS_GROUPS = _sys.NS_GROUPS
 NS_REQ = _sys.NS_REQ
+NS_MULTI = _sys.NS_MULTI
 URL_SBML_CORE = _sys.URL_SBML_CORE
 URL_MATHML = _sys.URL_MATHML
 URL_XSI = _sys.URL_XSI
@@ -155,6 +156,7 @@ URL_PACKAGE_LAYOUT = _sys.URL_PACKAGE_LAYOUT
 URL_PACKAGE_QUAL = _sys.URL_PACKAGE_QUAL
 URL_PACKAGE_GROUPS = _sys.URL_PACKAGE_GROUPS
 URL_PACKAGE_REQ = _sys.URL_PACKAGE_REQ
+URL_PACKAGE_MULTI = _sys.URL_PACKAGE_MULTI
 SBML_ROOT_NAMESPACES = tuple(_sys.SBML_ROOT_NAMESPACES)
 FBC_NAMESPACE_URLS = tuple(_sys.FBC_NAMESPACE_URLS)
 LAYOUT_NAMESPACE_URLS = tuple(_sys.LAYOUT_NAMESPACE_URLS)
@@ -162,6 +164,7 @@ QUAL_NAMESPACE_URLS = tuple(_sys.QUAL_NAMESPACE_URLS)
 COMP_NAMESPACE_URLS = tuple(_sys.COMP_NAMESPACE_URLS)
 GROUPS_NAMESPACE_URLS = tuple(_sys.GROUPS_NAMESPACE_URLS)
 REQ_NAMESPACE_URLS = tuple(_sys.REQ_NAMESPACE_URLS)
+MULTI_NAMESPACE_URLS = tuple(_sys.MULTI_NAMESPACE_URLS)
 
 is_package_namespace_of = _sys.is_package_namespace_of
 package_of_namespace_url = _sys.package_of_namespace_url
@@ -185,6 +188,7 @@ __all__ = [
     "SbmlObject",
     "SbmlList",
     "AbstractRule",
+    "AbstractSpeciesFeature",
     "AbstractTerm",
     "AlgebraicRule",
     "And",
@@ -194,11 +198,14 @@ __all__ = [
     "AssignmentRule",
     "Association",
     "BVar",
+    "BindingSiteSpeciesType",
     "BoundingBox",
+    "ChangedMath",
     "Ci",
     "Cn",
     "Compartment",
     "CompartmentGlyph",
+    "CompartmentReference",
     "Constraint",
     "Csymbol",
     "CubicBezier",
@@ -206,9 +213,11 @@ __all__ = [
     "DefaultTerm",
     "Degree",
     "Delay",
+    "Deletion",
     "Dimensions",
     "Event",
     "EventAssignment",
+    "ExternalModelDefinition",
     "FbcReaction",
     "FbcSpecies",
     "FluxObjective",
@@ -219,22 +228,31 @@ __all__ = [
     "GeneProductRef",
     "GeneralGlyph",
     "GraphicalObject",
+    "Group",
+    "InSpeciesTypeBond",
     "InitialAssignment",
+    "IntraSpeciesReaction",
     "KineticLaw",
     "Lambda",
     "Layout",
     "LineSegment",
     "LocalParameter",
     "Logbase",
+    "Member",
     "Model",
+    "ModelDefinition",
     "ModifierSpeciesReference",
+    "MultiSpeciesType",
     "Objective",
     "Or",
     "Otherwise",
+    "OutwardBindingSite",
     "Parameter",
     "Piece",
     "Piecewise",
     "Point",
+    "Port",
+    "PossibleSpeciesFeatureValue",
     "Priority",
     "QualInput",
     "QualOutput",
@@ -243,12 +261,24 @@ __all__ = [
     "Reaction",
     "ReactionGlyph",
     "ReferenceGlyph",
+    "ReplacedBy",
+    "ReplacedElement",
+    "SBaseRef",
     "Semantics",
     "Sep",
     "Species",
+    "SpeciesFeature",
+    "SpeciesFeatureType",
+    "SpeciesFeatureValue",
     "SpeciesGlyph",
     "SpeciesReference",
     "SpeciesReferenceGlyph",
+    "SpeciesType",
+    "SpeciesTypeComponentIndex",
+    "SpeciesTypeComponentMapInProduct",
+    "SpeciesTypeInstance",
+    "SubListOfSpeciesFeatures",
+    "Submodel",
     "TextGlyph",
     "Transition",
     "Trigger",
@@ -287,6 +317,7 @@ __all__ = [
     "NS_QUAL",
     "NS_GROUPS",
     "NS_REQ",
+    "NS_MULTI",
     "URL_SBML_CORE",
     "URL_MATHML",
     "URL_XSI",
@@ -297,6 +328,7 @@ __all__ = [
     "URL_PACKAGE_QUAL",
     "URL_PACKAGE_GROUPS",
     "URL_PACKAGE_REQ",
+    "URL_PACKAGE_MULTI",
     "SBML_ROOT_NAMESPACES",
     "FBC_NAMESPACE_URLS",
     "LAYOUT_NAMESPACE_URLS",
@@ -304,6 +336,7 @@ __all__ = [
     "COMP_NAMESPACE_URLS",
     "GROUPS_NAMESPACE_URLS",
     "REQ_NAMESPACE_URLS",
+    "MULTI_NAMESPACE_URLS",
     # errors
     "SbmlError",
     "SbmlXmlError",
