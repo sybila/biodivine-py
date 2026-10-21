@@ -200,7 +200,7 @@ cancellation trigger stopped reports {class}`~biodivine.sbml.SbmlCancelledError`
 
 ## Where to look next
 
-* {doc}`api` — the reference for every class, method and module of `biodivine.sbml`.
+* {doc}`api` is the reference for every class, method and module of `biodivine.sbml`.
 * The crate's `documentation::validation` page for what a report means and what a clean one can still
   hide, and the Biodivine book, which teaches the standard and the library together. The package
   summaries here are adapted from *The Systems Biology Markup Language (SBML): Language Specification
