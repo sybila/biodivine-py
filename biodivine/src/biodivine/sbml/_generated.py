@@ -711,7 +711,7 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "children": ["annotation", "notes", "replaced_by", "uncertainty"],
         "lists": ["changed_maths", "dimensions", "function_terms", "indices", "inputs", "outputs", "replaced_elements", "uncertainties"],
         "methods": ["is_element"],
-        "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "matches_element", "new", "new_empty", "try_from_element"],
+        "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "element_names", "for_child_element", "matches_element", "new", "new_empty", "try_from_element"],
     },
     "Trigger": {
         "attributes": ["cbo_term", "id", "initial_value", "math_node", "meta_id", "name", "persistent", "sbml_root", "sbo_term", "xml_element"],
