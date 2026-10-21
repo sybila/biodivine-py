@@ -152,15 +152,12 @@ SUBMODULES = ("document", "errors", "list", "math", "objects", "validation")
 SUBMODULES_WITH_ALL = ("document", "errors", "list", "math", "validation")
 
 #: ``property -> why``: the accessors that still hand back an object of the native extension. They
-#: are defects of the layer, not a contract: each docstring promises a class of this package, and
-#: the conversion registry has no wrapper for the native document class each one reads, so
-#: ``wrap()`` returns the native value unchanged. The sweep in
-#: ``test_no_native_object_is_ever_returned`` names them instead of walking past them, and fails
-#: when one stops returning a native object, so an entry cannot outlive its defect.
-KNOWN_NATIVE_RETURNS = {
-    "sbml_root": "``SbmlObject.sbml_root`` reads the native ``<sbml>`` object of the document",
-    "xml_document": "``Document.xml_document`` reads the native XML document behind the container",
-}
+#: would be defects of the layer, not a contract: a docstring of this package promises a class of
+#: this package. The set is empty, and it stays empty: the sweep in
+#: ``test_no_native_object_is_ever_returned`` names any accessor that starts leaking a native value,
+#: and fails when an entry here stops returning one, so a fixed defect cannot be recorded as a
+#: known one.
+KNOWN_NATIVE_RETURNS: Dict[str, str] = {}
 
 L3V2 = """<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2">
   <model id="m">
@@ -464,9 +461,8 @@ def test_no_native_object_is_ever_returned(tmp_path: Path) -> None:
         if value is not None:
             assert isinstance(value, xml_dom.Element), value
 
-    # The same promise, read through every property of the values a user holds. A rule set is left
-    # out because reading ``RuleSet.rules`` raises today, which is a defect of the rule table rather
-    # than of the conversion, so including it would mean tolerating a broken accessor in the sweep.
+    # The same promise, read through every property of the values a user holds, the rule set
+    # included: its ``rules`` accessor and its iteration both answer today.
     for obj in (
         document,
         model,
@@ -502,6 +498,47 @@ def test_no_native_object_is_ever_returned(tmp_path: Path) -> None:
             f"{type(owners[0]).__name__}.{name} no longer returns an object of the native module: "
             "delete it from KNOWN_NATIVE_RETURNS"
         )
+
+
+def test_the_document_handles_are_objects_of_this_package() -> None:
+    """The two ways back to the document return wrapped objects, and the wrappers work.
+
+    ``SbmlObject.sbml_root`` and ``Document.xml_document`` both used to hand back a native object,
+    because the conversion registry had no wrapper for the native container class. The docstrings
+    promised a :class:`~biodivine.sbml.Document` and a :class:`biodivine.xml_dom.Document`, so the
+    wrappers are what a caller gets now: the container is a document one can validate, and the XML
+    document is a constructor handle the object constructors accept.
+    """
+    document = sbml.reads(L3V2)
+    species = document.model.species[0]
+
+    root = species.sbml_root
+    assert isinstance(root, sbml.Document), type(root)
+    assert root.validate().is_valid
+
+    xml_document = document.xml_document
+    assert isinstance(xml_document, xml_dom.Document), type(xml_document)
+    detached = sbml.Compartment.new_empty(xml_document)
+    detached.id = "c2"
+    detached.constant = True
+    document.model.create_compartments().append(detached)
+    assert [compartment.id for compartment in document.model.compartments] == ["c", "c2"]
+
+
+def test_the_rule_table_is_data_a_caller_can_read() -> None:
+    """The rule table answers: ``rules`` is a list of descriptors, and the set iterates.
+
+    ``RuleSet.rules`` read the native method instead of its result, so it raised ``TypeError`` and
+    took ``iter(RuleSet)`` with it. Both are part of what the class promises.
+    """
+    rules = sbml.RuleSet.CORE
+    descriptors = rules.rules
+    assert descriptors, "the core rule set is not empty"
+    assert all(isinstance(rule, sbml.RuleDescriptor) for rule in descriptors)
+    assert [rule.id for rule in rules] == [rule.id for rule in descriptors]
+    descriptor = rules.get("10301")
+    assert descriptor is not None and descriptor.id == "10301"
+    assert "10301" in [rule.id for rule in descriptors]
 
 
 def test_the_native_functions_and_constants_are_re_exported_as_they_are() -> None:

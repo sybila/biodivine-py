@@ -168,7 +168,7 @@ class RuleSet:
     @property
     def rules(self) -> List[RuleDescriptor]:
         """The descriptors of the rules in this set."""
-        return [RuleDescriptor._wrap(rule) for rule in self._native.rules]
+        return [RuleDescriptor._wrap(rule) for rule in self._native.rules()]
 
     def get(self, identifier: str) -> Optional[RuleDescriptor]:
         """The descriptor of one rule, or ``None`` when this set has no such rule."""

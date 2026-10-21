@@ -33,7 +33,7 @@ from typing import Any, List, Optional, Union
 
 from biodivine_sys import sbml as _sys
 
-from ._convert import wrap
+from ._convert import register, wrap
 from .errors import SbmlValidationError
 from .validation import ValidationResult
 
@@ -50,6 +50,11 @@ class Document:
 
     def __init__(self, native: Any) -> None:
         object.__setattr__(self, "_native", native)
+
+    @classmethod
+    def _wrap(cls, native: Any) -> "Document":
+        """Wraps a native container object (the conversion registry's entry point)."""
+        return cls(native)
 
     # -- reading and writing -------------------------------------------------------------------
 
@@ -144,14 +149,13 @@ class Document:
 
     @property
     def xml_document(self) -> Any:
-        """The XML document behind this document, as the object constructors take it.
+        """The XML document behind this document, as a :class:`biodivine.xml_dom.Document`.
 
         Creating a detached object needs the document it belongs to, and this is the handle to pass
-        to the constructors: ``Species.new_empty(document)`` accepts either this object or the
-        :class:`Document` itself. The value is the native XML document of the binding layer rather
-        than a :class:`biodivine.xml_dom.Document`.
+        to the constructors: ``Species.new_empty(document)`` accepts either this object, this XML
+        document, or the :class:`Document` itself.
         """
-        return self._native.root.document()
+        return wrap(self._native.root.document())
 
     @property
     def id(self) -> Optional[str]:
@@ -270,6 +274,9 @@ class Document:
 
     def __str__(self) -> str:
         return self.to_string()
+
+
+register(_sys.Sbml, Document)
 
 
 def read(path: Union[str, "Any"]) -> Document:

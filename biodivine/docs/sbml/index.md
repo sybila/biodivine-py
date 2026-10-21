@@ -62,10 +62,11 @@ model.create_reactions().append(reaction)   # creates <listOfReactions> if it is
 ```
 
 `new_empty()` of an object class creates an element that belongs to a document and has no place in it
-yet; appending it to a list, or setting it as a child, puts it there. The escape hatch is `.element`,
-the raw XML element: a {class}`biodivine.xml_dom.Element`, which is how anything this module does not
-type is reached. Every class of the model, with all of its accessors, is in the {doc}`api` reference,
-grouped by the module that defines it.
+yet; appending it to a list, or setting it as a child, puts it there. An object reaches its document
+through `.sbml_root`, which is a {class}`~biodivine.sbml.Document`; the document's `.root` and an
+object's `.element` are the raw XML: {class}`biodivine.xml_dom.Element` objects, which is how anything
+this module does not type is reached. Every class of the model, with all of its accessors, is in the
+{doc}`api` reference, grouped by the module that defines it.
 
 ## Formulas
 
@@ -161,7 +162,7 @@ for each of the ten packages the library types, every element, attribute and lis
 a class and an accessor of this module. The rules are a property of the library, and how many of them
 are checked is stated per package on the crate's `documentation::package_coverage` page. The ten
 packages are `arrays`, `comp`, `distrib`, `dyn`, `fbc`, `groups`, `layout`, `multi`, `qual` and `req`;
-a document that declares one of `render` and `spatial` is reported once with the `unmodelled-package`
+a document that declares `render` or `spatial` is reported once with the `unmodelled-package`
 lint.
 
 ```python

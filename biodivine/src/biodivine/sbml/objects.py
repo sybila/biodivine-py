@@ -59,10 +59,10 @@ class SbmlObject:
 
     @property
     def sbml_root(self) -> Any:
-        """The ``<sbml>`` container of the document this object belongs to.
+        """The :class:`~biodivine.sbml.Document` this object belongs to.
 
-        The value is the native container object of the binding layer rather than a
-        :class:`~biodivine.sbml.Document`.
+        An object is a view of one element of one document, so this is how an object reaches the
+        document it was read from (for example to validate it or to create another object in it).
         """
         return wrap(self._native.sbml_root)
 
