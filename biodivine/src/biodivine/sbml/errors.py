@@ -17,6 +17,9 @@ before validation even starts:
 
 A document that *violates a rule* of the specification is not an error: :meth:`Document.validate`
 returns the issues, and only the strict form raises.
+
+:doc:`/sbml/index` is the guide to this module, and its validation section says which failures are
+reports rather than exceptions.
 """
 
 from __future__ import annotations

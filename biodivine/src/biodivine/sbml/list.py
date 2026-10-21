@@ -5,6 +5,9 @@ exposes each of them as a typed list. In Python a list is a *sequence*: this cla
 sequence protocol (``len``, indexing, iteration), the usual mutation methods, and it converts every
 item to its Python class on the way out and checks the type of every item on the way in, so a
 ``Species`` list can only hold species.
+
+:doc:`/sbml/index` is the guide to this module: its object-model section shows a list accessor, an
+append, and the ``create_<name>()`` method that creates the ``listOf…`` element.
 """
 
 from __future__ import annotations

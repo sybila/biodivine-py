@@ -13,6 +13,9 @@ a finding:
 * :class:`RuleSet` / :class:`RuleDescriptor` - the rule table as data, so a caller (or an SBML
   extension) can look up what a rule id means.
 * :class:`RuleKind` / :class:`Severity` - the two enumerations an issue carries.
+
+:doc:`/sbml/index` is the guide to the module this one belongs to, and it describes a report and the
+five lints from a reader's point of view.
 """
 
 from __future__ import annotations
@@ -201,10 +204,10 @@ class Issue:
     """One finding of a validation pass.
 
     An issue of a *specification rule* has the rule id the specification gives it (``10301``,
-    ``fbc-21207``, …). An issue of a *library lint* has a name of its own (``not-validated``,
-    ``unused-namespace``, ``unmodelled-level``, ``unmodelled-package``): the document is valid SBML
-    without it, and the library reports it because a caller should know. :attr:`kind` tells the two
-    apart.
+    ``fbc-21207``, …). An issue of a *library lint* has a name of its own, and the document is valid
+    SBML without it: five lints exist (``SANITY_CHECK``, the one of severity ``ERROR``, then
+    ``not-validated``, ``unused-namespace``, ``unmodelled-level`` and ``unmodelled-package``).
+    :attr:`kind` tells the two apart.
     """
 
     __slots__ = ("_native",)

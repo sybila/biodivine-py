@@ -14,13 +14,26 @@ Example::
 
     from biodivine import sbml
 
+    # `source` is a document with a species "s" and a parameter "k".
     document = sbml.reads(source)
-    law = document.model.create_reactions()   # ... a reaction, in practice
-    formula = sbml.MathNode.apply(
-        document.root.document,
-        sbml.MathOperator.TIMES,
-        [sbml.MathNode.ci(document.root.document, "k"), sbml.MathNode.integer(document.root.document, 2)],
+    reaction = sbml.Reaction.new_empty(document)
+    reaction.id = "r"
+    reaction.reversible = False
+    document.model.create_reactions().append(reaction)
+
+    law = reaction.create_kinetic_law()
+    formula = law.create_math()
+    formula.set_expression(
+        sbml.MathNode.apply(
+            document,
+            sbml.MathOperator.TIMES,
+            [sbml.MathNode.ci(document, "k"), sbml.MathNode.ci(document, "s")],
+        )
     )
+    formula.expression.kind                   # MathNodeKind(apply)
+
+:doc:`/sbml/index` is the guide to this module: its formulas section builds the same tree on a
+document it reads first.
 """
 
 from __future__ import annotations

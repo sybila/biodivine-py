@@ -62,8 +62,10 @@ Two distinctions matter when reading a report:
 
 * a **specification rule** (``issue.is_spec_rule``) is a rule of the SBML standard, and its id is
   the id the specification gives it;
-* a **library lint** is a diagnostic of this library (``not-validated``, ``unused-namespace``,
-  ``unmodelled-level``, ``unmodelled-package``): the document is valid SBML without it.
+* a **library lint** is a diagnostic of this library, so the document is valid SBML without it. Five
+  exist: ``SANITY_CHECK`` (the one of severity ``ERROR``, which means the library cannot interpret an
+  element at all), ``not-validated``, ``unused-namespace``, ``unmodelled-level`` and
+  ``unmodelled-package``.
 
 Which documents resolve a model is worth knowing before reading a report:
 
@@ -95,13 +97,20 @@ its own rules and report its own issues through :class:`~biodivine.sbml.Issue`; 
 validator into a document's walk is a Rust-side mechanism of the library
 (``ExtensionValidation``), so an extension that adds checks is written in Rust.
 
+Where to read next
+------------------
+
+:doc:`/sbml/index` is the guide to this module: the same material with runnable examples, the list of
+the packages the library types, and the five lints with their severities. It is the page to read
+before this reference.
+
 Threads and interruption
 ------------------------
 
 A document is a cheap, thread-safe handle: passing it to another thread does not copy the tree.
-Reading, writing and validating release the GIL while they work, and on the main thread they can be
-interrupted by a Python signal handler (Ctrl+C): the handler's exception is raised once the operation
-has stopped, and the operation itself reports the cancellation as
+Reading, writing and validating release the GIL while they work, and on the main thread a Python
+signal handler (Ctrl+C, for example) stops them: the handler's exception is raised once the operation
+has stopped. An operation that a cancellation trigger stopped instead reports
 :class:`~biodivine.sbml.SbmlCancelledError`.
 """
 

@@ -23,6 +23,8 @@ Example::
         print(model.species)
 
     document.write("copy.sbml")
+
+:doc:`/sbml/index` is the guide to this module, with the same material and runnable examples.
 """
 
 from __future__ import annotations
@@ -142,11 +144,12 @@ class Document:
 
     @property
     def xml_document(self) -> Any:
-        """The XML document behind this document (an :class:`biodivine.xml_dom.Document`).
+        """The XML document behind this document, as the object constructors take it.
 
         Creating a detached object needs the document it belongs to, and this is the handle to pass
         to the constructors: ``Species.new_empty(document)`` accepts either this object or the
-        :class:`Document` itself.
+        :class:`Document` itself. The value is the native XML document of the binding layer rather
+        than a :class:`biodivine.xml_dom.Document`.
         """
         return self._native.root.document()
 
@@ -205,11 +208,13 @@ class Document:
     def validate(self) -> ValidationResult:
         """Validates the document and returns the report.
 
-        The report is iterable, has a length, and is true when the document has an issue of severity
-        ``ERROR``::
+        The report is iterable, has a length, and is true when it is not empty (the Python
+        convention for a container), so ``if document.validate():`` asks whether there is any
+        finding at all. Whether the document is *valid* is :attr:`is_valid`, which counts only the
+        issues of severity ``ERROR``::
 
             result = document.validate()
-            if result:
+            if not result.is_valid:
                 print(result.errors)
 
         A document whose model could not be resolved (a foreign root namespace, or a published level

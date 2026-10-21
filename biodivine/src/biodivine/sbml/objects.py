@@ -15,6 +15,8 @@ The three shapes a user sees:
   method that creates it when it is absent;
 * a **list** is a property that returns an :class:`~biodivine.sbml.SbmlList` (or ``None`` when the
   ``listOf…`` element is absent), plus a ``create_<name>()`` method that creates the list.
+
+:doc:`/sbml/index` is the guide to this module: it shows the three shapes on a real document.
 """
 
 from __future__ import annotations
@@ -57,7 +59,11 @@ class SbmlObject:
 
     @property
     def sbml_root(self) -> Any:
-        """The :class:`~biodivine.sbml.Document` this object belongs to."""
+        """The ``<sbml>`` container of the document this object belongs to.
+
+        The value is the native container object of the binding layer rather than a
+        :class:`~biodivine.sbml.Document`.
+        """
         return wrap(self._native.sbml_root)
 
     def is_element(self) -> bool:
@@ -189,14 +195,18 @@ def _method(name: str, native: Any) -> Any:
     return call
 
 
-def _static_method(name: str, native: Any) -> Any:
-    """A static method that calls the native associated function and wraps its result."""
+def _static_method(name: str, member: Any) -> Any:
+    """A static method that calls the native associated function and wraps its result.
+
+    The docstring is the member's own: the sentence the wrapper generator wrote for it, which says
+    what this function does. It is not the docstring of the class, which says what the type is.
+    """
 
     def call(*args: Any, **kwargs: Any) -> Any:
         converted, converted_kwargs = _convert_arguments(args, kwargs)
-        return _wrap_result(getattr(native, name)(*converted, **converted_kwargs))
+        return _wrap_result(member(*converted, **converted_kwargs))
 
-    call.__doc__ = getattr(native, "__doc__", None) or f"The `{name}` constructor of this class."
+    call.__doc__ = getattr(member, "__doc__", None) or f"The `{name}` constructor of this class."
     call.__name__ = name
     return staticmethod(call)
 
@@ -235,7 +245,7 @@ def _make_class(name: str, members: Dict[str, List[str]]) -> type:
         if value is None:
             continue
         if callable(value):
-            namespace[method] = _static_method(method, native_class)
+            namespace[method] = _static_method(method, value)
         else:
             # A class attribute (`ELEMENT_NAME`, `ELEMENT_NAMESPACE`, `XSI_TYPE`): copied as it is.
             namespace[method] = value
