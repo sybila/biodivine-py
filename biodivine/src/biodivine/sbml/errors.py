@@ -5,10 +5,13 @@ before validation even starts:
 
 * :class:`SbmlXmlError` - the input is not a well-formed XML document (or declares an encoding other
   than UTF-8).
-* :class:`SbmlDocumentError` - the parsed XML document has no root element.
+* :class:`SbmlDocumentError` - the parsed XML document has no root element. Reserved: the XML parser
+  rejects such a document first, so this class exists for the shape of the hierarchy rather than
+  because a call raises it today.
 * :class:`SbmlUnsupportedLevelError` - the document declares a level/version this library does not
-  model. A document of a published level that is not modelled is *not* this error: it parses, and
-  :meth:`~biodivine.sbml.Document.validate` reports the ``unmodelled-level`` lint for it.
+  model. Reserved for the same reason, and a document of a published level that is not modelled is
+  *not* this error either: it parses, and :meth:`~biodivine.sbml.Document.validate` reports the
+  ``unmodelled-level`` lint for it, so a caller can repair it.
 * :class:`SbmlIoError` - an underlying I/O operation failed.
 * :class:`SbmlCancelledError` - a cancellation trigger fired while the operation was running.
 * :class:`SbmlValidationError` - raised by :meth:`~biodivine.sbml.Document.validate_strict` when the

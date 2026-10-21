@@ -707,7 +707,7 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "static_methods": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE", "cast_from_super", "element_names", "expected_tag_name", "matches_element", "new", "new_empty", "try_cast_from_super", "try_from_element"],
     },
     "Transition": {
-        "attributes": ["cbo_term", "id", "meta_id", "name", "sbml_root", "sbo_term", "xml_element"],
+        "attributes": ["cbo_term", "id", "meta_id", "name", "qual_id", "qual_name", "sbml_root", "sbo_term", "xml_element"],
         "children": ["annotation", "notes", "replaced_by", "uncertainty"],
         "lists": ["changed_maths", "dimensions", "function_terms", "indices", "inputs", "outputs", "replaced_elements", "uncertainties"],
         "methods": ["is_element"],
