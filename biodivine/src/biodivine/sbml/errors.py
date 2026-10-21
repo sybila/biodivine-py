@@ -44,11 +44,11 @@ for _exception in (
     _exception.__module__ = "biodivine.sbml"
 
 __all__ = [
-    "SbmlError",
-    "SbmlXmlError",
-    "SbmlDocumentError",
-    "SbmlUnsupportedLevelError",
-    "SbmlIoError",
     "SbmlCancelledError",
+    "SbmlDocumentError",
+    "SbmlError",
+    "SbmlIoError",
+    "SbmlUnsupportedLevelError",
     "SbmlValidationError",
+    "SbmlXmlError",
 ]
