@@ -64,7 +64,8 @@ model.create_reactions().append(reaction)   # creates <listOfReactions> if it is
 `new_empty()` of an object class creates an element that belongs to a document and has no place in it
 yet; appending it to a list, or setting it as a child, puts it there. The escape hatch is `.element`,
 the raw XML element: a {class}`biodivine.xml_dom.Element`, which is how anything this module does not
-type is reached.
+type is reached. Every class of the model, with all of its accessors, is in the {doc}`api` reference,
+grouped by the module that defines it.
 
 ## Formulas
 
@@ -130,7 +131,8 @@ report can hide.
 
 The last two are how the library says that a document was not checked: a Level 1 document parses,
 resolves no model, and reports `unmodelled-level`, and a document that declares `spatial` reports
-`unmodelled-package`.
+`unmodelled-package`. The crate's `documentation::validation` page is the next read for what a report
+means and what it does not check.
 
 ```python
 spatial = """<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3" version="2"
