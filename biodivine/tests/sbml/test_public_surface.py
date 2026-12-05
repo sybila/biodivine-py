@@ -104,9 +104,13 @@ CONSTANTS = {
     "NS_FBC",
     "NS_LAYOUT",
     "NS_QUAL",
+    "NS_COMP",
     "NS_GROUPS",
     "NS_REQ",
     "NS_MULTI",
+    "NS_DISTRIB",
+    "NS_DYN",
+    "NS_ARRAYS",
     "URL_SBML_CORE",
     "URL_MATHML",
     "URL_XSI",
@@ -115,9 +119,13 @@ CONSTANTS = {
     "URL_PACKAGE_FBC",
     "URL_PACKAGE_LAYOUT",
     "URL_PACKAGE_QUAL",
+    "URL_PACKAGE_COMP",
     "URL_PACKAGE_GROUPS",
     "URL_PACKAGE_REQ",
     "URL_PACKAGE_MULTI",
+    "URL_PACKAGE_DISTRIB",
+    "URL_PACKAGE_DYN",
+    "URL_PACKAGE_ARRAYS",
     "SBML_ROOT_NAMESPACES",
     "FBC_NAMESPACE_URLS",
     "LAYOUT_NAMESPACE_URLS",
@@ -126,6 +134,9 @@ CONSTANTS = {
     "GROUPS_NAMESPACE_URLS",
     "REQ_NAMESPACE_URLS",
     "MULTI_NAMESPACE_URLS",
+    "DISTRIB_NAMESPACE_URLS",
+    "DYN_NAMESPACE_URLS",
+    "ARRAYS_NAMESPACE_URLS",
 }
 
 #: The headings of the ``__all__`` groups, in order. The export list is grouped by where a name
@@ -324,7 +335,7 @@ def test_the_surface_is_the_manifest_plus_the_documented_rest() -> None:
         assert not outside, f"{bucket} has names outside __all__: {outside}"
 
     exported = set().union(*buckets.values())
-    assert len(exported) == 63, len(exported)
+    assert len(exported) == 74, len(exported)
     assert exported == set(sbml.__all__) - manifest
     assert set(NOT_EXPORTED) <= manifest, set(NOT_EXPORTED) - manifest
 
