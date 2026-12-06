@@ -180,6 +180,47 @@ def test_traversal_and_pythonic_protocols() -> None:
     assert root.is_ancestor_of(root[1])
 
 
+def test_element_navigation_and_text_content() -> None:
+    document = xml.Document.parse("<a>x<b>one<d/></b><!--c--><c><![CDATA[two]]></c></a>")
+    root = document.root
+    assert root.child_element_count == 2
+    assert root.child_element_at(1).local_name == "c"
+    assert root.child_element_at(2) is None
+    assert [element.local_name for element in root.descendant_elements()] == ["b", "d", "c"]
+    assert root.first_child.parent_element == root
+    assert root.parent_element is None
+    assert root.text_content == "xonetwo"
+    assert root.first_child.text_content == "x"
+
+    b = root.child_element_at(0)
+    b.text_content = "new"
+    assert b.text_content == "new"
+    assert b.child_element_count == 0
+    b.set_text_content("")
+    assert len(b) == 0
+    with pytest.raises(xml.XmlSyntaxError):
+        b.set_text_content("bad \x00")
+
+
+def test_has_name_and_attributes_with_local_name() -> None:
+    document = xml.Document.parse(
+        '<e:item xmlns:e="http://example.com" xmlns:z="http://z.com" units="u" z:units="z" '
+        'e:units="e"/>'
+    )
+    root = document.root
+    assert root.has_name("item", "http://example.com")
+    assert root.has_name("item", xml.Namespace.prefixed("http://example.com", "other"))
+    assert not root.has_name("item")
+    assert not root.has_name("other", "http://example.com")
+    found = root.attributes_with_local_name("units")
+    assert [(str(name), value) for name, value in found] == [
+        ("units", "u"),
+        ("e:units", "e"),
+        ("z:units", "z"),
+    ]
+    assert root.attributes_with_local_name("missing") == []
+
+
 def test_editing_operations() -> None:
     document = xml.Document()
     root = document.create_element("root")

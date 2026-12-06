@@ -131,6 +131,17 @@ class Node:
         return _convert.optional(self._node.parent())
 
     @property
+    def parent_element(self) -> Optional["Element"]:
+        """The parent as an :class:`~biodivine.xml_dom.Element`, or ``None`` for a detached node or the document root.
+
+        Only elements have children, so this is :attr:`parent` without the :meth:`as_element` step.
+        """
+        from .element import Element
+
+        inner = self._node.parent_element()
+        return None if inner is None else Element._wrap(inner)
+
+    @property
     def first_child(self) -> Optional["Node"]:
         """The first child, if any."""
         return _convert.optional(self._node.first_child())
@@ -165,9 +176,31 @@ class Node:
 
         return [Element._wrap(element) for element in self._node.child_elements()]
 
+    @property
+    def child_element_count(self) -> int:
+        """The number of element children, counted without creating a handle per child."""
+        return self._node.child_element_count()
+
+    def child_element_at(self, index: int) -> Optional["Element"]:
+        """The element child at position ``index`` among the element children, or ``None``.
+
+        The position ignores text, comments and the other non-element children, so it indexes
+        :meth:`child_elements`, not :meth:`children`. A negative index raises ``OverflowError``.
+        """
+        from .element import Element
+
+        inner = self._node.child_element_at(index)
+        return None if inner is None else Element._wrap(inner)
+
     def descendants(self) -> List["Node"]:
         """All descendants, in document order."""
         return _convert.wrap_many(self._node.descendants())
+
+    def descendant_elements(self) -> List["Element"]:
+        """All element descendants, in document order."""
+        from .element import Element
+
+        return [Element._wrap(element) for element in self._node.descendant_elements()]
 
     def __iter__(self) -> Iterator["Node"]:
         return iter(self.children())
@@ -185,6 +218,15 @@ class Node:
         return self.children()[index]
 
     # -- content --------------------------------------------------------------------------
+    @property
+    def text_content(self) -> str:
+        """The character data of this node and its descendants, concatenated in document order.
+
+        A text or CDATA node contributes its content; comments and processing instructions
+        contribute nothing.
+        """
+        return self._node.text_content()
+
     def text(self) -> Optional[str]:
         """The content as text, or ``None`` if this is not a text node."""
         return self._node.text()
