@@ -11,6 +11,8 @@ from pathlib import Path
 
 import pytest
 
+from biodivine.sbml.objects import CLASSES
+
 REPOSITORY = Path(__file__).resolve().parents[2]
 PAGES = [
     REPOSITORY / "README.md",
@@ -34,6 +36,19 @@ def test_the_documentation_has_examples() -> None:
         "biodivine/docs/sbml/index.md",
         "biodivine/docs/xml_dom/index.md",
     } <= names
+
+
+def test_sbml_reference_documents_every_generated_class_once() -> None:
+    pages = (REPOSITORY / "biodivine" / "docs" / "sbml").glob("api-*.rst")
+    classes = [
+        name
+        for page in pages
+        for name in re.findall(
+            r"^\.\. autoclass:: (\w+)$", page.read_text(encoding="utf-8"), re.MULTILINE
+        )
+    ]
+    assert len(classes) == len(set(classes))
+    assert not (set(CLASSES) - set(classes)), "every generated class needs an API reference entry"
 
 
 @pytest.mark.parametrize(
