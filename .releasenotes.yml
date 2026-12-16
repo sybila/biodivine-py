@@ -8,7 +8,7 @@ public_api_command: "python3 scripts/public_api.py"
 
 # LLM endpoint (any OpenAI-compatible chat completions API). Required: model, max_context_tokens.
 base_url: https://openrouter.ai/api/v1
-model: google/gemini-4-argon
+model: google/gemini-4-neon
 max_context_tokens: 1048576
 
 project_prompt: |
