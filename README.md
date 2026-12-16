@@ -1,5 +1,5 @@
 [![PyPI](https://img.shields.io/pypi/v/biodivine?style=flat-square)](https://pypi.org/project/biodivine/)
-[![Conda](https://img.shields.io/conda/vn/daemontus/biodivine?style=flat-square)](https://anaconda.org/daemontus/biodivine)
+[![Conda](https://img.shields.io/conda/vn/daemontus/biodivine?style=flat-square&label=conda)](https://anaconda.org/daemontus/biodivine)
 [![Python](https://img.shields.io/badge/python-3.9%2B-blue?style=flat-square)](https://github.com/sybila/biodivine-py/blob/main/biodivine/pyproject.toml)
 [![Api Docs](https://img.shields.io/badge/docs-api-yellowgreen?style=flat-square)](https://biodivine.fi.muni.cz/docs/biodivine-py/latest/)
 [![Continuous integration](https://img.shields.io/github/actions/workflow/status/sybila/biodivine-py/build.yml?branch=main&style=flat-square)](https://github.com/sybila/biodivine-py/actions?query=workflow%3Abuild)
