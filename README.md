@@ -27,6 +27,10 @@ assert document.is_valid()
 print(document.root.children())   # [Element('item', id=1)]
 ```
 
+For SBML, see the [read, edit, and validate example](biodivine/README.md#sbml) or the
+[Python SBML guide](biodivine/docs/sbml/index.md). The `biodivine.sbml` module is available
+starting in `biodivine` 0.2.0.
+
 The [package README](biodivine/README.md) is the user-facing introduction (it is also the package's
 PyPI page), and the API reference is built from [`biodivine/docs`](biodivine/docs) by `make docs`.
 The API reference of every release is published at

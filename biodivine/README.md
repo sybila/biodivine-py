@@ -6,7 +6,7 @@ package, and every submodule is an idiomatic Python layer over a Rust implementa
 | submodule | what it does | Rust crate |
 | --- | --- | --- |
 | `biodivine.xml_dom` | build, parse, edit, validate and serialize XML documents, with full namespace support and thread-safe documents | [`biodivine-lib-xml-dom`](https://github.com/sybila/biodivine-lib-xml-dom) |
-| `biodivine.sbml` | read, edit and validate SBML documents, including their MathML formulas and the SBML packages (FBC, Layout, Qual) | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
+| `biodivine.sbml` | read, edit and validate SBML documents, including MathML formulas and Level 3 packages such as FBC, Layout and qual | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
 
 ```sh
 pip install biodivine
@@ -14,7 +14,7 @@ pip install biodivine
 conda install -c conda-forge -c daemontus biodivine
 ```
 
-## Example
+## XML DOM
 
 The following builds a small namespaced document, checks that it is valid, and serializes it:
 
@@ -40,6 +40,9 @@ assert document.write() == (
 
 ## SBML
 
+Available from `biodivine` 0.2.0. This example reads a model, adds a species to its compartment,
+and validates the edited document.
+
 ```python
 from biodivine import sbml
 
@@ -52,9 +55,6 @@ source = """<sbml xmlns="http://www.sbml.org/sbml/level3/version2/core" level="3
 document = sbml.reads(source)                    # or sbml.read("model.sbml")
 print(document.level, document.version)          # 3 2
 
-for issue in document.validate():
-    print(issue.rule, issue.severity, issue.message)
-
 species = document.model.create_species()
 item = sbml.Species.new_empty(document)
 item.id = "s1"
@@ -64,7 +64,10 @@ item.boundary_condition = False
 item.constant = False
 species.append(item)
 
-assert document.is_valid
+report = document.validate()
+for issue in report:
+    print(issue)
+assert report.is_valid
 ```
 
 ## How it fits together
@@ -81,6 +84,7 @@ Python protocols (`len`, iteration, indexing, equality, hashing) and never retur
 * The [API reference](https://biodivine.fi.muni.cz/docs/biodivine-py/latest/) documents every
   submodule, class and function, with examples. It describes the latest release; the reference of
   an earlier version `X.Y.Z` is at `https://biodivine.fi.muni.cz/docs/biodivine-py/vX.Y.Z/`.
-* The Biodivine book teaches every library with examples in both Python and Rust.
+* The [Biodivine book](https://biodivine.fi.muni.cz/book/latest/) teaches the libraries with
+  runnable examples in Python and Rust.
 * The source code, the issue tracker and the development workflow are in the
   [`biodivine-py`](https://github.com/sybila/biodivine-py) repository.

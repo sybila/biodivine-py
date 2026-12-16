@@ -22,9 +22,9 @@ conda install -c conda-forge -c daemontus biodivine
 
 The package works with CPython 3.9 and newer, including the free-threaded build (PyPI only). It
 depends on `biodivine-sys`, a native extension that contains the Rust code of every library and is
-installed automatically. To build both from a checkout of the `biodivine-py`
-repository instead, run `make develop` there (it needs a Rust toolchain and creates a virtual
-environment in `.venv`).
+installed automatically. To build from a checkout of `biodivine-py`, install a Rust toolchain and
+run `make venv` followed by `make develop`. This builds the extension and installs the Python
+package in `.venv`.
 
 ## Example
 
@@ -57,8 +57,8 @@ assert document.write() == "<list><item>one</item><item>two</item></list>"
 * `biodivine.__version__` is the version of the package (and of the extension it pins), while each
   submodule's `__version__` is the version of the Rust library it wraps.
 
-The Biodivine book teaches the libraries with examples in both Python and Rust, and the Rust API
-documentation of each library describes its design in depth.
+The [Biodivine book](https://biodivine.fi.muni.cz/book/latest/) teaches the libraries with
+runnable examples in Python and Rust.
 
 ```{toctree}
 :maxdepth: 2

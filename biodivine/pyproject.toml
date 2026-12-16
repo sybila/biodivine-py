@@ -14,7 +14,7 @@ license = "MIT"
 # `biodivine/tests/test_package.py` checks that the copy is up to date.
 license-files = ["LICENSE"]
 authors = [{ name = "Sybila" }]
-keywords = ["xml", "dom", "systems biology"]
+keywords = ["xml", "dom", "sbml", "systems biology"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Programming Language :: Python :: 3",
