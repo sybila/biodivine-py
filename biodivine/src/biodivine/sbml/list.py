@@ -96,7 +96,7 @@ class SbmlList:
     @property
     def item_type(self) -> type:
         """The class of the items of this list."""
-        return wrapper_for(self._native[0]) if len(self._native) else self._native.item_type
+        return wrapper_for(self._native.item_type)
 
     def __repr__(self) -> str:
         return f"SbmlList[{self.item_type.__name__}]({len(self)})"

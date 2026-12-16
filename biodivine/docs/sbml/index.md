@@ -119,8 +119,8 @@ report can hide.
 * A **specification rule** (`issue.is_spec_rule`) has the id the standard gives that rule (`10301`,
   `qual-20804`, …); its severity is `ERROR` for a rule the standard requires and `WARNING` for one it
   recommends.
-* A **library lint** is a diagnostic of the library, so the document is valid SBML without it; five
-  exist, under the names the library gives them:
+* A **library lint** is a diagnostic from the library. It can flag a coverage limit, an unused
+  declaration, or an element the typed validator cannot interpret.
 
 | lint | severity | what it means |
 | --- | --- | --- |
@@ -129,8 +129,9 @@ report can hide.
 | `unused-namespace` | `INFO` | the document declares a package namespace that nothing in it uses |
 | `unmodelled-level` | `INFO` | the document declares a published level and version that this library does not model |
 | `unmodelled-package` | `INFO` | the document declares a package that this library does not type |
+| `partially-checked-level` | `INFO` | this Level 2 document is checked against a subset of its rules |
 
-The last two are how the library says that a document was not checked: a Level 1 document parses,
+A Level 1 document parses,
 resolves no model, and reports `unmodelled-level`, and a document that declares `spatial` reports
 `unmodelled-package`. The crate's `documentation::validation` page is the next read for what a report
 means and what it does not check.
@@ -173,6 +174,10 @@ gene.id = "g1"
 gene_products.append(gene)
 [product.id for product in model.gene_products]    # ['g1']
 ```
+
+Printing an issue displays its severity, rule, location, and message. The `location` property gives
+the path separately. Validation raises `SbmlNestingDepthError` for documents deeper than
+`MAX_DOCUMENT_DEPTH`.
 
 ## Extending the library
 

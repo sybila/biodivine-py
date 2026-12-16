@@ -67,7 +67,7 @@ class Document:
             SbmlDocumentError: if the document has no root element.
             SbmlIoError: if the file cannot be read.
         """
-        return cls(_sys.Sbml.read_path(str(path)))
+        return cls(_sys.Sbml.read_path(path))
 
     @classmethod
     def reads(cls, text: str) -> "Document":
@@ -85,7 +85,7 @@ class Document:
         Raises:
             SbmlIoError: if the file cannot be written.
         """
-        self._native.write_path(str(path))
+        self._native.write_path(path)
 
     def to_string(self) -> str:
         """Serializes the document into a string.
@@ -145,7 +145,7 @@ class Document:
     @property
     def root(self) -> Any:
         """The ``<sbml>`` element (an :class:`biodivine.xml_dom.Element`): the raw XML view."""
-        return wrap(self._native.root)
+        return wrap(self._native.element)
 
     @property
     def xml_document(self) -> Any:
@@ -155,7 +155,7 @@ class Document:
         to the constructors: ``Species.new_empty(document)`` accepts either this object, this XML
         document, or the :class:`Document` itself.
         """
-        return wrap(self._native.root.document())
+        return wrap(self._native.element.document())
 
     @property
     def id(self) -> Optional[str]:
@@ -222,8 +222,11 @@ class Document:
                 print(result.errors)
 
         A document whose model could not be resolved (a foreign root namespace, or a published level
-        this library does not model) is never silently valid: it reports rule ``20101`` or the
-        ``unmodelled-level`` lint.
+        this library does not model) reports rule ``20101`` or the ``unmodelled-level`` lint.
+        A Level 2 document gets the ``partially-checked-level`` lint.
+
+        Raises:
+            SbmlNestingDepthError: if the document exceeds :data:`~biodivine.sbml.MAX_DOCUMENT_DEPTH`.
         """
         return ValidationResult(self._native.validate())
 
@@ -235,8 +238,9 @@ class Document:
                 attribute holds the :class:`~biodivine.sbml.ValidationResult`.
         """
         result = self.validate()
-        if result.errors:
-            error = SbmlValidationError(f"the document has {len(result.errors)} errors")
+        errors = result.errors
+        if errors:
+            error = SbmlValidationError(f"the document has {len(errors)} errors")
             error.issues = result
             raise error
 
@@ -262,11 +266,27 @@ class Document:
             ValueError: if the pair is not a namespace this library knows, or the document rejects
                 the declaration.
         """
-        self._native.activate_package(prefix, url)
+        self._native.activate_package((prefix, url))
 
     def declares_package(self, prefix: str, url: str) -> bool:
-        """Whether the document declares the package ``(prefix, url)``."""
-        return self._native.declares_modelled_package(prefix, url)
+        """Whether the document declares the version modeled by this library at its conventional prefix."""
+        return self.declares_modelled_package(prefix, url)
+
+    def declares_modelled_package(self, prefix: str, url: str) -> bool:
+        """Whether the document declares the modeled package version at its conventional prefix."""
+        return self._native.declares_modelled_package((prefix, url))
+
+    def declares_any_package_version(self, prefix: str, url: str) -> bool:
+        """Whether the document declares any published version of the package under any prefix."""
+        return self._native.declares_package((prefix, url))
+
+    def declared_package_prefix(self, prefix: str, url: str) -> str:
+        """Returns the prefix in use for the package, including other published versions.
+
+        Raises:
+            ValueError: if the package is unknown or undeclared.
+        """
+        return self._native.declared_package_prefix((prefix, url))
 
     def __repr__(self) -> str:
         model = "model" if self._native.model is not None else "no model"

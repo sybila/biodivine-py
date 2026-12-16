@@ -45,10 +45,6 @@ from biodivine_sys import sbml as _sys
 from ._convert import register, unwrap, wrap
 
 
-def _document(document: Any) -> Any:
-    """The native XML document behind a document value (or the value itself)."""
-    return unwrap(document) if hasattr(document, "_native") else document
-
 class _MathValue:
     """Base of the closed MathML sets: one value of a native enumeration.
 
@@ -84,21 +80,14 @@ class _MathValue:
 
 
 class MathArity(_MathValue):
-    """How many arguments an operator takes.
-
-    The native value is a plain marker, so the spelling of each member is kept here, next to the
-    attribute that names it.
-    """
+    """How many arguments an operator takes."""
 
     _NAMES = ("UNARY", "BINARY", "UNARY_OR_BINARY", "NARY")
 
     @property
     def name(self) -> str:
         """The spelling the document uses: ``unary``, ``binary``, ``unary_or_binary`` or ``nary``."""
-        for attribute in MathArity._NAMES:
-            if getattr(MathArity, attribute)._native is self._native:
-                return attribute.lower()
-        raise ValueError(f"{self!r} is not an arity of this module")
+        return str(self._native)
 
     @staticmethod
     def by_name(name: str) -> MathArity:
@@ -115,7 +104,7 @@ class MathOperator(_MathValue):
     @property
     def arity(self) -> MathArity:
         """How many arguments this operator takes."""
-        return MathArity.by_name(self._native.arity)
+        return MathArity._wrap(self._native.arity)
 
     @staticmethod
     def from_name(name: str) -> Optional[MathOperator]:
@@ -125,7 +114,7 @@ class MathOperator(_MathValue):
 
     def node(self, document: Any) -> "MathNode":
         """The node for this operator, to be used as the operator of an ``apply``."""
-        return MathNode._wrap(self._native.node(_unwrap_document(document)))
+        return MathNode._wrap(self._native.node(unwrap(document)))
 
 
 class MathConstant(_MathValue):
@@ -205,7 +194,7 @@ class SbmlUnits:
     @staticmethod
     def new(element: Any) -> "SbmlUnits":
         """The view of the `units` attribute of `element`."""
-        return SbmlUnits(_sys.SbmlUnits.new(element))
+        return SbmlUnits(_sys.SbmlUnits.new(unwrap(element)))
 
     @property
     def element(self) -> Any:
@@ -213,16 +202,19 @@ class SbmlUnits:
         return wrap(self._native.element)
 
     def get(self) -> Optional[str]:
-        """The value of the attribute, or ``None`` when it is absent or does not convert."""
+        """The value of the attribute, or ``None`` when it is absent. Invalid values raise ``ValueError``."""
         return self._native.get()
 
     def get_checked(self) -> Optional[str]:
         """The value of the attribute, raising when it does not convert."""
-        return self._native.get_checked()
+        return self.get()
 
     def set(self, value: Optional[str]) -> None:
         """Writes the attribute, or removes it when the value is ``None``."""
-        self._native.set(value)
+        if value is None:
+            self.clear()
+        else:
+            self.set_some(value)
 
     def set_some(self, value: str) -> None:
         """Writes the attribute."""
@@ -249,13 +241,6 @@ def _operator(operator: Any) -> Any:
     )
 
 
-def _unwrap_document(document: Any) -> Any:
-    """The native document a constructor takes, from either kind of wrapper."""
-    from ._convert import unwrap
-
-    return unwrap(document)
-
-
 def _copy_members(cls: type, native: Any) -> None:
     """Copies the members of a native set onto the class of this package.
 
@@ -267,7 +252,7 @@ def _copy_members(cls: type, native: Any) -> None:
         if not attribute.isupper():
             continue
         value = getattr(native, attribute)
-        if isinstance(value, list):
+        if isinstance(value, (list, tuple)):
             setattr(cls, attribute, [cls._wrap(member) for member in value])
         else:
             setattr(cls, attribute, cls._wrap(value))
@@ -352,7 +337,7 @@ class MathNode:
     @staticmethod
     def try_from_element(element: Any) -> Optional["MathNode"]:
         """The node view of an element, or ``None`` when it is outside the subset."""
-        native = _sys.MathNode.try_from_element(element)
+        native = _sys.MathNode.try_from_element(unwrap(element))
         return None if native is None else MathNode._wrap(native)
 
     # -- the construction helpers --------------------------------------------------------------
@@ -369,7 +354,7 @@ class MathNode:
         node, which is how a formula calls a ``functionDefinition`` or uses a ``csymbol``.
         """
         native = _sys.MathNode.apply(
-            _document(document),
+            unwrap(document),
             _operator(operator),
             [unwrap(argument) for argument in arguments],
         )
@@ -378,61 +363,57 @@ class MathNode:
     @staticmethod
     def ci(document: Any, symbol: str) -> "MathNode":
         """A ``<ci>`` element: a reference to an identifier of the model."""
-        return MathNode._wrap(_sys.MathNode.ci(_document(document), symbol))
+        return MathNode._wrap(_sys.MathNode.ci(unwrap(document), symbol))
 
     @staticmethod
     def cn(document: Any, payload: str) -> "MathNode":
         """A ``<cn>`` element with the given payload (the spelling the document uses)."""
-        return MathNode._wrap(_sys.MathNode.cn(_document(document), payload))
+        return MathNode._wrap(_sys.MathNode.cn(unwrap(document), payload))
 
     @staticmethod
     def integer(document: Any, value: int) -> "MathNode":
         """A ``<cn>`` element holding an integer."""
-        return MathNode._wrap(_sys.MathNode.integer(_document(document), value))
+        return MathNode._wrap(_sys.MathNode.integer(unwrap(document), value))
 
     @staticmethod
     def real(document: Any, value: float) -> "MathNode":
         """A ``<cn>`` element holding a real number."""
-        return MathNode._wrap(_sys.MathNode.real(_document(document), value))
+        return MathNode._wrap(_sys.MathNode.real(unwrap(document), value))
 
     @staticmethod
     def rational(document: Any, numerator: int, denominator: int) -> "MathNode":
         """A ``<cn>`` element holding a rational number."""
-        return MathNode._wrap(_sys.MathNode.rational(_document(document), numerator, denominator))
+        return MathNode._wrap(_sys.MathNode.rational(unwrap(document), numerator, denominator))
 
     @staticmethod
     def e_notation(document: Any, mantissa: float, exponent: int) -> "MathNode":
         """A ``<cn>`` element holding a number in e-notation."""
-        return MathNode._wrap(_sys.MathNode.e_notation(_document(document), mantissa, exponent))
+        return MathNode._wrap(_sys.MathNode.e_notation(unwrap(document), mantissa, exponent))
 
     @staticmethod
     def sep(document: Any) -> "MathNode":
         """A ``<sep/>`` element."""
-        return MathNode._wrap(_sys.MathNode.sep(document))
+        return MathNode._wrap(_sys.MathNode.sep(unwrap(document)))
 
     @staticmethod
     def csymbol(document: Any, symbol: MathSymbol, name: str) -> "MathNode":
         """A ``<csymbol>`` element for one of the SBML symbols (``time``, ``avogadro``, …)."""
-        return MathNode._wrap(_sys.MathNode.csymbol(_document(document), symbol, name))
+        return MathNode._wrap(_sys.MathNode.csymbol(unwrap(document), unwrap(symbol), name))
 
     @staticmethod
     def bvar(document: Any, name: str) -> "MathNode":
         """A ``<bvar>`` element bound to ``name``."""
-        return MathNode._wrap(_sys.MathNode.bvar(_document(document), name))
+        return MathNode._wrap(_sys.MathNode.bvar(unwrap(document), name))
 
     @staticmethod
     def apply_with(document: Any, operator: "MathNode", arguments: List["MathNode"]) -> "MathNode":
         """An ``<apply>`` element whose operator is any node (a ``csymbol``, a ``ci``, ...)."""
-        return MathNode._wrap(
-            _sys.MathNode.apply_with(
-                _document(document), unwrap(operator), [unwrap(argument) for argument in arguments]
-            )
-        )
+        return MathNode.apply(document, operator, arguments)
 
     @staticmethod
     def csymbol_with_url(document: Any, url: str, name: str) -> "MathNode":
         """A ``<csymbol>`` element whose definition URL is given as a string."""
-        return MathNode._wrap(_sys.MathNode.csymbol_with_url(_document(document), url, name))
+        return MathNode._wrap(_sys.MathNode.csymbol_with_url(unwrap(document), url, name))
 
     @staticmethod
     def lambda_(document: Any, arguments: List[str], body: "MathNode") -> "MathNode":
@@ -442,53 +423,53 @@ class MathNode:
         it ``lambda``.
         """
         # `lambda` is a Python keyword, so the native name is reached through `getattr`.
-        return MathNode._wrap(getattr(_sys.MathNode, "lambda")(_document(document), arguments, unwrap(body)))
+        return MathNode._wrap(getattr(_sys.MathNode, "lambda")(unwrap(document), arguments, unwrap(body)))
 
     @staticmethod
     def degree(document: Any, value: "MathNode") -> "MathNode":
         """A ``<degree>`` element (the degree of a ``<root>``)."""
-        return MathNode._wrap(_sys.MathNode.degree(_document(document), unwrap(value)))
+        return MathNode._wrap(_sys.MathNode.degree(unwrap(document), unwrap(value)))
 
     @staticmethod
     def logbase(document: Any, value: "MathNode") -> "MathNode":
         """A ``<logbase>`` element (the base of a ``<log>``)."""
-        return MathNode._wrap(_sys.MathNode.logbase(_document(document), unwrap(value)))
+        return MathNode._wrap(_sys.MathNode.logbase(unwrap(document), unwrap(value)))
 
     @staticmethod
     def piece(document: Any, value: "MathNode", condition: "MathNode") -> "MathNode":
         """A ``<piece>`` element: ``value`` when ``condition`` holds."""
-        return MathNode._wrap(_sys.MathNode.piece(_document(document), unwrap(value), unwrap(condition)))
+        return MathNode._wrap(_sys.MathNode.piece(unwrap(document), unwrap(value), unwrap(condition)))
 
     @staticmethod
     def otherwise(document: Any, value: "MathNode") -> "MathNode":
         """An ``<otherwise>`` element (the default branch of a ``<piecewise>``)."""
-        return MathNode._wrap(_sys.MathNode.otherwise(_document(document), unwrap(value)))
+        return MathNode._wrap(_sys.MathNode.otherwise(unwrap(document), unwrap(value)))
 
     @staticmethod
     def semantics(document: Any, body: "MathNode", annotations: List["MathNode"]) -> "MathNode":
         """A ``<semantics>`` element over ``body`` with the given annotations."""
         return MathNode._wrap(
             _sys.MathNode.semantics(
-                _document(document), unwrap(body), [unwrap(annotation) for annotation in annotations]
+                unwrap(document), unwrap(body), [unwrap(annotation) for annotation in annotations]
             )
         )
 
     @staticmethod
     def annotation(document: Any, encoding: str, text: str) -> "MathNode":
         """An ``<annotation>`` element with the given encoding and text."""
-        return MathNode._wrap(_sys.MathNode.annotation(_document(document), encoding, text))
+        return MathNode._wrap(_sys.MathNode.annotation(unwrap(document), encoding, text))
 
     @staticmethod
     def annotation_xml(document: Any, encoding: str) -> "MathNode":
         """An ``<annotation-xml>`` element with the given encoding."""
-        return MathNode._wrap(_sys.MathNode.annotation_xml(_document(document), encoding))
+        return MathNode._wrap(_sys.MathNode.annotation_xml(unwrap(document), encoding))
 
     @staticmethod
     def piecewise(document: Any, pieces: List[Any], otherwise: Optional["MathNode"] = None) -> "MathNode":
         """A ``<piecewise>`` element; each piece is a ``(value, condition)`` pair."""
         return MathNode._wrap(
             _sys.MathNode.piecewise(
-                _document(document),
+                unwrap(document),
                 [(unwrap(value), unwrap(condition)) for value, condition in pieces],
                 None if otherwise is None else unwrap(otherwise),
             )
@@ -499,7 +480,7 @@ class MathNode:
         """A ``<root>`` application of ``radicand`` with an optional ``degree``."""
         return MathNode._wrap(
             _sys.MathNode.root(
-                _document(document),
+                unwrap(document),
                 unwrap(radicand),
                 None if degree is None else unwrap(degree),
             )
@@ -510,7 +491,7 @@ class MathNode:
         """A ``<log>`` application of ``argument`` with an optional ``base``."""
         return MathNode._wrap(
             _sys.MathNode.log(
-                _document(document),
+                unwrap(document),
                 unwrap(argument),
                 None if base is None else unwrap(base),
             )
@@ -528,7 +509,7 @@ class MathNode:
         return self.element == other.element
 
     def __hash__(self) -> int:
-        return hash(str(self.element))
+        return hash(self.element)
 
 
 class Math:

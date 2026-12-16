@@ -10,7 +10,7 @@ resolver = "3"
 # `dynamic = ["version"]`), `biodivine/pyproject.toml` repeats it, together with an exact pin of
 # `biodivine-sys`, and so does `conda/recipe.yaml`. `biodivine/tests/test_package.py` checks that
 # the four numbers agree.
-version = "0.1.0"
+version = "0.2.0"
 rust-version = "1.95"
 license = "MIT"
 authors = ["Sybila"]
@@ -31,15 +31,7 @@ iter_over_hash_type = "warn"
 # Note: no `panic = "abort"` in any profile. PyO3 converts a Rust panic into a Python
 # `PanicException`, which is only possible while unwinding.
 
-# Inside the `biodivine` workspace, every copy of the XML DOM library resolves to the checkout next
-# to this repository. `biodivine-lib-sbml` depends on the released library from crates.io, and its
-# `_sys` crate takes the XML DOM wrappers from the release tag of `biodivine-lib-xml-dom` (git);
-# without these two patches, the graph would hold the path, crates.io and git copies side by side,
-# and the SBML wrappers would hand out XML classes that `biodivine.xml_dom` does not recognize.
-# A release pins both wrappers to their tags (see `biodivine-py-sys/Cargo.toml`) and keeps the
-# crates.io patch pointed at the same XML DOM tag.
+# SBML uses the crates.io XML DOM library, while the XML DOM wrapper uses the library in
+# its own Git checkout. Resolve both to the same tag so SBML and the extension share XML types.
 [patch.crates-io]
-biodivine-lib-xml-dom = { path = "../biodivine-lib-xml-dom" }
-
-[patch."https://github.com/sybila/biodivine-lib-xml-dom"]
-biodivine-lib-xml-dom-py-sys = { path = "../biodivine-lib-xml-dom/biodivine-lib-xml-dom-py-sys" }
+biodivine-lib-xml-dom = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.2.0" }

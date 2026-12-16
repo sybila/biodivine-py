@@ -62,10 +62,9 @@ Two distinctions matter when reading a report:
 
 * a **specification rule** (``issue.is_spec_rule``) is a rule of the SBML standard, and its id is
   the id the specification gives it;
-* a **library lint** is a diagnostic of this library, so the document is valid SBML without it. Five
-  exist: ``SANITY_CHECK`` (the one of severity ``ERROR``, which means the library cannot interpret an
+* a **library lint** is a diagnostic of this library, such as ``SANITY_CHECK`` (the one of severity ``ERROR``, which means the library cannot interpret an
   element at all), ``not-validated``, ``unused-namespace``, ``unmodelled-level`` and
-  ``unmodelled-package``.
+  ``unmodelled-package``, and ``partially-checked-level`` for Level 2.
 
 Which documents resolve a model is worth knowing before reading a report:
 
@@ -101,7 +100,7 @@ Where to read next
 ------------------
 
 :doc:`/sbml/index` is the guide to this module: the same material with runnable examples, the list of
-the packages the library types, and the five lints with their severities. It is the page to read
+the packages the library types, and the library lints with their severities. It is the page to read
 before this reference.
 
 Threads and interruption
@@ -122,6 +121,7 @@ from .errors import (
     SbmlDocumentError,
     SbmlError,
     SbmlIoError,
+    SbmlNestingDepthError,
     SbmlUnsupportedLevelError,
     SbmlValidationError,
     SbmlXmlError,
@@ -143,37 +143,43 @@ from .validation import Issue, RuleDescriptor, RuleKind, RuleSet, Severity, Vali
 
 from biodivine_sys import sbml as _sys
 
+from biodivine.xml_dom import Element as _Element
+from biodivine.xml_dom._convert import unwrap_element as _unwrap_element
+
+#: Maximum supported element nesting depth during validation.
+MAX_DOCUMENT_DEPTH = _sys.MAX_DOCUMENT_DEPTH
+
 # The namespace data an SBML extension needs, as `(prefix, url)` pairs and URL sets.
-NS_SBML_CORE = _sys.NS_SBML_CORE
-NS_MATHML = _sys.NS_MATHML
-NS_XSI = _sys.NS_XSI
-NS_HTML = _sys.NS_HTML
-NS_EMPTY = _sys.NS_EMPTY
-NS_FBC = _sys.NS_FBC
-NS_LAYOUT = _sys.NS_LAYOUT
-NS_QUAL = _sys.NS_QUAL
-NS_COMP = _sys.NS_COMP
-NS_GROUPS = _sys.NS_GROUPS
-NS_REQ = _sys.NS_REQ
-NS_MULTI = _sys.NS_MULTI
-NS_DISTRIB = _sys.NS_DISTRIB
-NS_DYN = _sys.NS_DYN
-NS_ARRAYS = _sys.NS_ARRAYS
-URL_SBML_CORE = _sys.URL_SBML_CORE
-URL_MATHML = _sys.URL_MATHML
-URL_XSI = _sys.URL_XSI
-URL_HTML = _sys.URL_HTML
-URL_EMPTY = _sys.URL_EMPTY
-URL_PACKAGE_FBC = _sys.URL_PACKAGE_FBC
-URL_PACKAGE_LAYOUT = _sys.URL_PACKAGE_LAYOUT
-URL_PACKAGE_QUAL = _sys.URL_PACKAGE_QUAL
-URL_PACKAGE_COMP = _sys.URL_PACKAGE_COMP
-URL_PACKAGE_GROUPS = _sys.URL_PACKAGE_GROUPS
-URL_PACKAGE_REQ = _sys.URL_PACKAGE_REQ
-URL_PACKAGE_MULTI = _sys.URL_PACKAGE_MULTI
-URL_PACKAGE_DISTRIB = _sys.URL_PACKAGE_DISTRIB
-URL_PACKAGE_DYN = _sys.URL_PACKAGE_DYN
-URL_PACKAGE_ARRAYS = _sys.URL_PACKAGE_ARRAYS
+NS_SBML_CORE = tuple(_sys.NS_SBML_CORE)
+NS_MATHML = tuple(_sys.NS_MATHML)
+NS_XSI = tuple(_sys.NS_XSI)
+NS_HTML = tuple(_sys.NS_HTML)
+NS_EMPTY = tuple(_sys.NS_EMPTY)
+NS_FBC = tuple(_sys.NS_FBC)
+NS_LAYOUT = tuple(_sys.NS_LAYOUT)
+NS_QUAL = tuple(_sys.NS_QUAL)
+NS_COMP = tuple(_sys.NS_COMP)
+NS_GROUPS = tuple(_sys.NS_GROUPS)
+NS_REQ = tuple(_sys.NS_REQ)
+NS_MULTI = tuple(_sys.NS_MULTI)
+NS_DISTRIB = tuple(_sys.NS_DISTRIB)
+NS_DYN = tuple(_sys.NS_DYN)
+NS_ARRAYS = tuple(_sys.NS_ARRAYS)
+URL_SBML_CORE = NS_SBML_CORE[1]
+URL_MATHML = NS_MATHML[1]
+URL_XSI = NS_XSI[1]
+URL_HTML = NS_HTML[1]
+URL_EMPTY = NS_EMPTY[1]
+URL_PACKAGE_FBC = NS_FBC[1]
+URL_PACKAGE_LAYOUT = NS_LAYOUT[1]
+URL_PACKAGE_QUAL = NS_QUAL[1]
+URL_PACKAGE_COMP = NS_COMP[1]
+URL_PACKAGE_GROUPS = NS_GROUPS[1]
+URL_PACKAGE_REQ = NS_REQ[1]
+URL_PACKAGE_MULTI = NS_MULTI[1]
+URL_PACKAGE_DISTRIB = NS_DISTRIB[1]
+URL_PACKAGE_DYN = NS_DYN[1]
+URL_PACKAGE_ARRAYS = NS_ARRAYS[1]
 SBML_ROOT_NAMESPACES = tuple(_sys.SBML_ROOT_NAMESPACES)
 FBC_NAMESPACE_URLS = tuple(_sys.FBC_NAMESPACE_URLS)
 LAYOUT_NAMESPACE_URLS = tuple(_sys.LAYOUT_NAMESPACE_URLS)
@@ -190,9 +196,12 @@ is_package_namespace_of = _sys.is_package_namespace_of
 package_of_namespace_url = _sys.package_of_namespace_url
 package_urls_of = _sys.package_urls_of
 written_url_of = _sys.written_url_of
-set_xsi_type = _sys.set_xsi_type
-ExtensionError = _sys.ExtensionError
-ExtensionError.__module__ = "biodivine.sbml"
+
+
+def set_xsi_type(element: _Element, value: str) -> None:
+    """Writes the ``xsi:type`` attribute of an XML element."""
+    _sys.set_xsi_type(_unwrap_element(element), value)
+
 
 # Every object class of the library, exported by name.
 _OBJECT_NAMES = sorted(_CLASSES)
@@ -203,6 +212,7 @@ __all__ = [
     "__version__",
     # documents
     "Document",
+    "MAX_DOCUMENT_DEPTH",
     "read",
     "reads",
     # the object model: the base classes of this module
@@ -380,13 +390,12 @@ __all__ = [
     "package_urls_of",
     "set_xsi_type",
     "written_url_of",
-    # extensions: the error value of the extension layer
-    "ExtensionError",
     # errors
     "SbmlCancelledError",
     "SbmlDocumentError",
     "SbmlError",
     "SbmlIoError",
+    "SbmlNestingDepthError",
     "SbmlUnsupportedLevelError",
     "SbmlValidationError",
     "SbmlXmlError",

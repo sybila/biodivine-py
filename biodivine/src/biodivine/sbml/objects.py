@@ -83,7 +83,7 @@ class SbmlObject:
         return self._native.element == other._native.element
 
     def __hash__(self) -> int:
-        return hash(str(self._native.element))
+        return hash(self.element)
 
 
 def _docstring(native_class: Any, name: str, fallback: str) -> str:
@@ -221,8 +221,8 @@ def _make_class(name: str, members: Dict[str, List[str]]) -> type:
         "__module__": __name__,
     }
     for attribute in members.get("attributes", []):
-        if attribute in {"xml_element", "sbml_root"}:
-            # Both are provided by the base class (`element` and `sbml_root`).
+        if attribute in {"element", "sbml_root"}:
+            # The base class wraps these handles.
             continue
         namespace[attribute] = _attribute(native_class, attribute)
     for child in members.get("children", []):
@@ -232,23 +232,11 @@ def _make_class(name: str, members: Dict[str, List[str]]) -> type:
         namespace[listed] = _list(native_class, listed)
         namespace[f"create_{listed}"] = _creation(listed)
     for method in members.get("methods", []):
-        value = getattr(native_class, method, None)
-        if value is None:
-            continue
-        if callable(value):
-            namespace[method] = _method(method, value)
-        else:
-            # A class attribute (`ELEMENT_NAME`, `ELEMENT_NAMESPACE`, `XSI_TYPE`): copied as it is.
-            namespace[method] = value
+        namespace[method] = _method(method, getattr(native_class, method))
     for method in members.get("static_methods", []):
-        value = getattr(native_class, method, None)
-        if value is None:
-            continue
-        if callable(value):
-            namespace[method] = _static_method(method, value)
-        else:
-            # A class attribute (`ELEMENT_NAME`, `ELEMENT_NAMESPACE`, `XSI_TYPE`): copied as it is.
-            namespace[method] = value
+        namespace[method] = _static_method(method, getattr(native_class, method))
+    for constant in members.get("constants", []):
+        namespace[constant] = getattr(native_class, constant)
     return type(name, (SbmlObject,), namespace)
 
 

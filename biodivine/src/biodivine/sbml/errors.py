@@ -1,7 +1,6 @@
 """The exception hierarchy raised by this library.
 
-All exceptions derive from :class:`SbmlError`, and each one stands for one way a document can fail
-before validation even starts:
+All exceptions derive from :class:`SbmlError`, and each one stands for one way an operation on a document can fail:
 
 * :class:`SbmlXmlError` - the input is not a well-formed XML document (or declares an encoding other
   than UTF-8).
@@ -12,6 +11,8 @@ before validation even starts:
   model. Reserved for the same reason, and a document of a published level that is not modelled is
   *not* this error either: it parses, and :meth:`~biodivine.sbml.Document.validate` reports the
   ``unmodelled-level`` lint for it, so a caller can repair it.
+* :class:`SbmlNestingDepthError` - validation refused a document deeper than
+  :data:`~biodivine.sbml.MAX_DOCUMENT_DEPTH`.
 * :class:`SbmlIoError` - an underlying I/O operation failed.
 * :class:`SbmlCancelledError` - a cancellation trigger fired while the operation was running.
 * :class:`SbmlValidationError` - raised by :meth:`~biodivine.sbml.Document.validate_strict` when the
@@ -35,7 +36,12 @@ SbmlDocumentError = _sys.SbmlDocumentError
 SbmlUnsupportedLevelError = _sys.SbmlUnsupportedLevelError
 SbmlIoError = _sys.SbmlIoError
 SbmlCancelledError = _sys.SbmlCancelledError
-SbmlValidationError = _sys.SbmlValidationError
+SbmlNestingDepthError = _sys.SbmlNestingDepthError
+
+
+class SbmlValidationError(SbmlError):
+    """Strict validation found errors. The ``issues`` attribute holds the validation report."""
+
 
 # The classes are defined by the native module; present them where users import them from.
 for _exception in (
@@ -45,15 +51,17 @@ for _exception in (
     SbmlUnsupportedLevelError,
     SbmlIoError,
     SbmlCancelledError,
-    SbmlValidationError,
+    SbmlNestingDepthError,
 ):
     _exception.__module__ = "biodivine.sbml"
+SbmlValidationError.__module__ = "biodivine.sbml"
 
 __all__ = [
     "SbmlCancelledError",
     "SbmlDocumentError",
     "SbmlError",
     "SbmlIoError",
+    "SbmlNestingDepthError",
     "SbmlUnsupportedLevelError",
     "SbmlValidationError",
     "SbmlXmlError",

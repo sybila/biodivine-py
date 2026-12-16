@@ -15,7 +15,7 @@ a finding:
 * :class:`RuleKind` / :class:`Severity` - the two enumerations an issue carries.
 
 :doc:`/sbml/index` is the guide to the module this one belongs to, and it describes a report and the
-five lints from a reader's point of view.
+library lints from a reader's point of view.
 """
 
 from __future__ import annotations
@@ -69,12 +69,12 @@ _RULE_KIND_VALUES = {
 
 def _severity(native: Any) -> Severity:
     """Maps a native severity onto the enumeration of this package."""
-    return _SEVERITIES[native.name()]
+    return _SEVERITIES[native.name]
 
 
 def _rule_kind(native: Any) -> RuleKind:
     """Maps a native rule kind onto the enumeration of this package."""
-    return _RULE_KINDS[native.name()]
+    return _RULE_KINDS[native.name]
 
 
 def _unwrap_severity(value: Severity) -> Any:
@@ -163,7 +163,7 @@ class RuleSet:
     @staticmethod
     def new(rules: List[RuleDescriptor]) -> "RuleSet":
         """A rule set from a list of descriptors."""
-        return RuleSet(_sys.RuleSet.new([unwrap(rule) for rule in rules]))
+        return RuleSet(_sys.RuleSet([unwrap(rule) for rule in rules]))
 
     @property
     def rules(self) -> List[RuleDescriptor]:
@@ -184,7 +184,7 @@ class RuleSet:
         return self._native.is_spec_rule(identifier)
 
     def __len__(self) -> int:
-        return self._native.len()
+        return len(self._native)
 
     def __iter__(self) -> Iterator[RuleDescriptor]:
         return iter(self.rules)
@@ -204,10 +204,8 @@ class Issue:
     """One finding of a validation pass.
 
     An issue of a *specification rule* has the rule id the specification gives it (``10301``,
-    ``fbc-21207``, …). An issue of a *library lint* has a name of its own, and the document is valid
-    SBML without it: five lints exist (``SANITY_CHECK``, the one of severity ``ERROR``, then
-    ``not-validated``, ``unused-namespace``, ``unmodelled-level`` and ``unmodelled-package``).
-    :attr:`kind` tells the two apart.
+    ``fbc-21207``, …). An issue of a *library lint* has a name of its own. :attr:`kind` distinguishes the two.
+    ``SANITY_CHECK`` has error severity. The other lints describe limitations or unused declarations.
     """
 
     __slots__ = ("_native",)
@@ -240,6 +238,11 @@ class Issue:
         return self._native.message
 
     @property
+    def location(self) -> str:
+        """A readable path to the affected element, with identifiers or sibling positions."""
+        return self._native.location
+
+    @property
     def element(self) -> Optional[object]:
         """The XML element the problem was found on (an :class:`biodivine.xml_dom.Element`)."""
         return wrap(self._native.element)
@@ -254,13 +257,12 @@ class Issue:
         """Whether the issue says that part of the document was **not** validated.
 
         The walk skips a subtree whose type check failed (its typed accessors would be unsafe), and
-        reports one such issue for it. A report without one means that every object of the document
-        was walked.
+        reports this issue on its root. Other lints describe coverage limits for a level or package.
         """
         return self._native.is_not_validated()
 
     def __str__(self) -> str:
-        return f"[{self.rule}] {self.message}"
+        return str(self._native)
 
     def __repr__(self) -> str:
         return f"Issue({self.rule!r}, {self.severity.name}, {self.message!r})"

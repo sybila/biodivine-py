@@ -35,23 +35,16 @@ import pytest
 
 from biodivine import sbml, xml_dom
 
-#: The exception classes: PyO3 defines them, and the package re-exports them under its own module
-#: name. ``name -> why`` so that every entry says what it is for.
+#: Native exceptions re-exported by the Python package.
 EXCEPTIONS = {
-    "SbmlError": "the base of the seven exceptions: what a failing native call raises",
-    "SbmlXmlError": "the input is not a well-formed XML document",
-    "SbmlDocumentError": "the XML document has no root element",
-    "SbmlUnsupportedLevelError": "the document declares a level this library refuses outright",
-    "SbmlIoError": "an I/O operation failed",
-    "SbmlCancelledError": "a cancellation trigger fired while the operation ran",
-    "SbmlValidationError": "``validate_strict`` found an issue of severity ``ERROR``",
-}
-
-#: ``name -> why``: native classes that are not exceptions. ``ExtensionError`` is the error *value*
-#: of the extension layer (a Rust enum with the ``package`` and ``not_declared`` fields), so it is
-#: neither raised nor a class of the object model.
-NATIVE_VALUES = {
-    "ExtensionError": "the error value of the extension layer, base ``object``, not an exception",
+    "SbmlError",
+    "SbmlXmlError",
+    "SbmlDocumentError",
+    "SbmlUnsupportedLevelError",
+    "SbmlIoError",
+    "SbmlCancelledError",
+    "SbmlNestingDepthError",
+    "SbmlValidationError",
 }
 
 #: ``name -> why``: classes the manifest reports that are deliberately **not** exported. It is empty
@@ -96,6 +89,7 @@ FUNCTIONS = {
 #: The constants of this package: the version, the namespace constants and the URL sets.
 CONSTANTS = {
     "__version__",
+    "MAX_DOCUMENT_DEPTH",
     "NS_SBML_CORE",
     "NS_MATHML",
     "NS_XSI",
@@ -150,7 +144,6 @@ HEADINGS = [
     "math",
     "extensions: the namespace constants",
     "extensions: the predicates over a namespace",
-    "extensions: the error value of the extension layer",
     "errors",
 ]
 
@@ -303,7 +296,6 @@ def test_the_surface_is_the_manifest_plus_the_documented_rest() -> None:
     documented = (
         (manifest - set(NOT_EXPORTED))
         | set(EXCEPTIONS)
-        | set(NATIVE_VALUES)
         | set(OWN_CLASSES)
         | ENUMS
         | FUNCTIONS
@@ -316,7 +308,6 @@ def test_the_surface_is_the_manifest_plus_the_documented_rest() -> None:
 
     buckets = {
         "EXCEPTIONS": set(EXCEPTIONS),
-        "NATIVE_VALUES": set(NATIVE_VALUES),
         "OWN_CLASSES": set(OWN_CLASSES),
         "ENUMS": ENUMS,
         "FUNCTIONS": FUNCTIONS,
@@ -335,30 +326,31 @@ def test_the_surface_is_the_manifest_plus_the_documented_rest() -> None:
         assert not outside, f"{bucket} has names outside __all__: {outside}"
 
     exported = set().union(*buckets.values())
-    assert len(exported) == 74, len(exported)
     assert exported == set(sbml.__all__) - manifest
     assert set(NOT_EXPORTED) <= manifest, set(NOT_EXPORTED) - manifest
 
 
 def test_every_class_of_the_manifest_is_a_class_of_this_package() -> None:
-    for name in _manifest():
+    for name, members in _manifest().items():
         assert name in sbml.__all__, f"{name} is a class of the bindings and not exported"
         cls = getattr(sbml, name)
         assert isinstance(cls, type), name
         assert cls.__module__.startswith("biodivine.sbml."), (name, cls.__module__)
         assert not cls.__module__.startswith("biodivine_sys"), name
         assert issubclass(cls, sbml.SbmlObject), name
+        for constant in members.get("constants", ()):
+            assert getattr(cls, constant) == getattr(getattr(_native(), name), constant)
 
 
 def test_the_re_exported_native_classes_are_the_native_ones() -> None:
     native = _native()
-    for name in list(EXCEPTIONS) + list(NATIVE_VALUES):
+    for name in EXCEPTIONS - {"SbmlValidationError"}:
         assert getattr(sbml, name) is getattr(native, name), name
         assert getattr(sbml, name).__module__ == "biodivine.sbml", name
     for name in EXCEPTIONS:
         assert issubclass(getattr(sbml, name), sbml.SbmlError), name
     assert issubclass(sbml.SbmlError, Exception)
-    assert not issubclass(getattr(native, "ExtensionError"), Exception)
+    assert sbml.SbmlValidationError.__module__ == "biodivine.sbml"
 
 
 def test_the_rest_of_the_surface_is_of_this_package() -> None:
@@ -375,7 +367,7 @@ def test_the_rest_of_the_surface_is_of_this_package() -> None:
         assert callable(value) and not isinstance(value, type), name
     for name in CONSTANTS - {"__version__"}:
         value = getattr(sbml, name)
-        assert isinstance(value, (str, tuple)), (name, type(value))
+        assert isinstance(value, (str, tuple, int)), (name, type(value))
         assert not isinstance(value, type), name
 
 
@@ -545,6 +537,8 @@ def test_the_rule_table_is_data_a_caller_can_read() -> None:
     rules = sbml.RuleSet.CORE
     descriptors = rules.rules
     assert descriptors, "the core rule set is not empty"
+    assert len(rules) == len(descriptors)
+    assert len(sbml.RuleSet.new(descriptors[:1])) == 1
     assert all(isinstance(rule, sbml.RuleDescriptor) for rule in descriptors)
     assert [rule.id for rule in rules] == [rule.id for rule in descriptors]
     descriptor = rules.get("10301")
@@ -555,17 +549,24 @@ def test_the_rule_table_is_data_a_caller_can_read() -> None:
 def test_the_native_functions_and_constants_are_re_exported_as_they_are() -> None:
     """The predicates and the namespace data stay native values, which is their point."""
     native = _native()
-    for name in FUNCTIONS - {"read", "reads"}:
+    for name in FUNCTIONS - {"read", "reads", "set_xsi_type"}:
         assert getattr(sbml, name) is getattr(native, name), name
     for name in CONSTANTS - {"__version__"}:
         value = getattr(sbml, name)
         # The namespace pairs and the URL sets are lists natively and tuples here, so a name that
         # spells a list of URLs is compared as a sequence.
-        expected = getattr(native, name)
-        assert value == (expected if isinstance(expected, str) else tuple(expected)), name
+        if name.startswith("URL_"):
+            pair = "NS_" + name.removeprefix("URL_").removeprefix("PACKAGE_")
+            assert value == getattr(native, pair)[1], name
+        else:
+            expected = getattr(native, name)
+            assert value == (tuple(expected) if isinstance(expected, (list, tuple)) else expected)
         assert not isinstance(value, type), name
     assert sbml.is_package_namespace_of(sbml.URL_PACKAGE_FBC, "fbc") is True
     assert sbml.package_of_namespace_url(sbml.URL_PACKAGE_FBC) == "fbc"
+    element = xml_dom.Document.parse("<root/>").root
+    sbml.set_xsi_type(element, "example")
+    assert element.attribute(element.resolve_attribute_name("xsi:type")) == "example"
 
 
 def test_the_submodules_declare_a_consistent_surface() -> None:

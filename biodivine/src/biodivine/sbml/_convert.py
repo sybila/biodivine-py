@@ -30,6 +30,8 @@ def register(native_class: type, wrapper_class: type) -> None:
 
 def wrapper_for(value: Any) -> Optional[type]:
     """The Python wrapper class of a value, or ``None`` when the value is not a native object."""
+    if isinstance(value, type):
+        return _WRAPPERS.get(value)
     wrapper = _WRAPPERS.get(type(value))
     if wrapper is not None:
         return wrapper
@@ -98,9 +100,10 @@ def unwrap(value: Any) -> Any:
             f"or an XML DOM value, got {type(value).__name__}"
         )
     # A document wrapper is unwrapped to its XML document, which is what a constructor takes.
-    root = getattr(native, "root", None)
-    if root is not None and type(native).__name__ == "Sbml":
-        return root.document()
+    from .document import Document
+
+    if isinstance(value, Document):
+        return native.element.document()
     return native
 
 

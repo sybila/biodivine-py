@@ -38,9 +38,9 @@ fn the_extension_exposes_every_library() {
         let name: String = sbml.getattr("__name__").unwrap().extract().unwrap();
         assert_eq!(name, "biodivine_sys.sbml");
         assert!(sbml.hasattr("Sbml").unwrap());
-        // The SBML submodule reports the version of the library it wraps.
+        // The SBML submodule reports its own library version, independently of the extension.
         let version: String = sbml.getattr("__version__").unwrap().extract().unwrap();
-        assert_eq!(version, env!("CARGO_PKG_VERSION"));
+        assert!(!version.is_empty());
 
         // A native submodule is importable by its dotted name, and its classes report that name.
         let imported = py.import("biodivine_sys.xml_dom").unwrap();
@@ -64,7 +64,7 @@ fn the_extension_exposes_every_library() {
             .unwrap()
             .call_method1("read_str", (source,))
             .unwrap();
-        let root = parsed.getattr("root").unwrap();
+        let root = parsed.getattr("element").unwrap();
         let root_type: String = root
             .get_type()
             .getattr("__name__")

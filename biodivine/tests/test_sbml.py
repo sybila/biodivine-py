@@ -114,6 +114,7 @@ def test_validate_reports_rule_violations():
     assert issue.is_spec_rule
     assert issue.severity == sbml.Severity.ERROR
     assert issue.message
+    assert issue.location and issue.location in str(issue)
     assert repr(issue).startswith("Issue('10301'")
     assert issue.element is not None
 
@@ -130,6 +131,8 @@ def test_an_older_level_resolves_a_model():
     model = document.model
     assert model is not None
     assert model.species[0].id == "s"
+    partial, = [issue for issue in document.issues.lints if issue.rule == "partially-checked-level"]
+    assert partial.severity is sbml.Severity.INFO
 
     # ... while Level 1 is published but not modelled: the document parses, resolves no model, and
     # says so with a lint instead of reporting nothing.
@@ -252,6 +255,7 @@ def test_composed_model():
 
     inner = definitions[0].upcast()
     assert [species.id for species in inner.species] == ["x"]
+    assert sbml.Model.for_child_element(inner.species[0].element) == inner
     assert [(port.id, port.upcast().id_ref) for port in inner.ports] == [("p", "x")]
 
     assert [(submodel.id, submodel.model_ref) for submodel in document.model.submodels] == [
@@ -300,6 +304,22 @@ def test_mathml():
     assert sbml.MathNodeKind.PLUS.element_name == "plus"
     assert not sbml.MathNodeKind.PLUS.is_declared_element
 
+def test_mathml_values_and_constructors_use_public_handles():
+    document = sbml.reads(L3V2)
+    assert sbml.MathOperator.DIVIDE.arity == sbml.MathArity.BINARY
+    assert sbml.MathOperator.DIVIDE.arity.name == "binary"
+    for cls in (sbml.MathOperator, sbml.MathConstant, sbml.MathSymbol):
+        assert cls.ALL
+        assert all(isinstance(item, cls) and item.name for item in cls.ALL)
+    assert sbml.MathNode.sep(document).kind == sbml.MathNodeKind.SEP
+
+    time = sbml.MathNode.csymbol(document.xml_document, sbml.MathSymbol.TIME, "time")
+    assert sbml.MathNode.try_from_element(time.element) == time
+    body = sbml.MathNode.apply_with(
+        document, sbml.MathNode.ci(document, "f"), [sbml.MathNode.integer(document, 1)]
+    )
+    assert body.children[0].kind == sbml.MathNodeKind.CI
+
 
 def test_extension_surface():
     document = sbml.reads(L3V2)
@@ -312,6 +332,23 @@ def test_extension_surface():
     assert not document.declares_package(*sbml.NS_FBC)
     document.activate_package(*sbml.NS_FBC)
     assert document.declares_package(*sbml.NS_FBC)
+    assert document.declares_modelled_package(*sbml.NS_FBC)
+    assert document.declares_any_package_version(*sbml.NS_FBC)
+    assert document.declared_package_prefix(*sbml.NS_FBC) == "fbc"
+
+    alias = sbml.URL_PACKAGE_FBC.replace("/level3/version1/", "/level3/version2/")
+    source = L3V2.replace("<sbml ", f'<sbml xmlns:flux="{alias}" flux:required="false" ')
+    aliased = sbml.reads(source)
+    assert aliased.declares_any_package_version(*sbml.NS_FBC)
+    assert aliased.declared_package_prefix(*sbml.NS_FBC) == "flux"
+    aliased.activate_package(*sbml.NS_FBC)
+    assert aliased.declares_modelled_package(*sbml.NS_FBC)
+    assert aliased.root.lookup_namespace("fbc").uri == alias
+
+    v3 = next(url for url in sbml.FBC_NAMESPACE_URLS if url.endswith("/version3"))
+    newer = sbml.reads(source.replace(alias, v3))
+    assert newer.declares_any_package_version(*sbml.NS_FBC)
+    assert not newer.declares_modelled_package(*sbml.NS_FBC)
 
     # The rule table is data a package can read.
     descriptor = sbml.RuleSet.CORE.get("10301")
@@ -416,3 +453,49 @@ def test_reading_a_document_of_an_unknown_namespace():
     )
     assert document.model is None
     assert [issue.rule for issue in document.validate()] == ["20101"]
+
+
+def test_depth_limit_is_reported_as_a_validation_error():
+    nested = "<node>" * sbml.MAX_DOCUMENT_DEPTH + "</node>" * sbml.MAX_DOCUMENT_DEPTH
+    document = sbml.reads(L3V2.replace("</model>", f"<annotation>{nested}</annotation></model>"))
+    with pytest.raises(sbml.SbmlNestingDepthError):
+        document.validate()
+
+
+@pytest.mark.parametrize("version, spelling", [(1, "qual:id"), (2, "id")])
+def test_qual_identity_and_filtered_lists(version, spelling):
+    core = sbml.URL_SBML_CORE.replace("/version2/", f"/version{version}/")
+    qualifier = sbml.URL_PACKAGE_QUAL
+    document = sbml.reads(
+        f'<sbml xmlns="{core}" level="3" version="{version}"'
+        f' xmlns:qual="{qualifier}" qual:required="true" xmlns:extra="urn:extra">'
+        '<model><qual:listOfTransitions><extra:transition/>'
+        '</qual:listOfTransitions></model></sbml>'
+    )
+    transitions = document.model.transitions
+    assert len(transitions) == 0
+    assert transitions.item_type is sbml.Transition
+
+    transition = sbml.Transition.new_empty(document.xml_document)
+    transition.qual_id = "first"
+    transitions.append(transition)
+    assert transition.id == transitions[0].qual_id == "first"
+    assert f'{spelling}="first"' in document.to_string()
+
+    same_handle = transitions[0]
+    indexed = {same_handle}
+    element = transition.element
+    element.set_attribute(element.resolve_attribute_name(spelling), "second")
+    assert same_handle.qual_id == transition.id == "second"
+    assert transition in indexed
+    assert len(transitions.element.child_elements()) == 2
+
+
+def test_mathml_units_can_be_cleared():
+    document = sbml.reads(L3V2)
+    number = sbml.MathNode.integer(document, 1)
+    units = sbml.SbmlUnits.new(number.element)
+    units.set("second")
+    assert units.get() == units.get_checked() == "second"
+    units.set(None)
+    assert units.get() is None

@@ -10,7 +10,7 @@ including which specification rule each check implements, is in the rustdoc of `
 ```{eval-rst}
 .. automodule:: biodivine.sbml
    :members:
-   :exclude-members: Document, SbmlObject, SbmlList, Issue, ValidationResult, RuleSet, RuleDescriptor, RuleKind, Severity, Math, MathNode, MathNodeKind, MathOperator, MathConstant, MathSymbol, MathArity, SbmlUnits, ExtensionError, SbmlError, SbmlXmlError, SbmlDocumentError, SbmlUnsupportedLevelError, SbmlIoError, SbmlCancelledError, SbmlValidationError
+   :exclude-members: Document, SbmlObject, SbmlList, Issue, ValidationResult, RuleSet, RuleDescriptor, RuleKind, Severity, Math, MathNode, MathNodeKind, MathOperator, MathConstant, MathSymbol, MathArity, SbmlUnits, SbmlError, SbmlXmlError, SbmlDocumentError, SbmlUnsupportedLevelError, SbmlIoError, SbmlNestingDepthError, SbmlCancelledError, SbmlValidationError
 ```
 
 ## Documents
