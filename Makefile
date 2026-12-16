@@ -44,6 +44,12 @@ lint:
 docs:
 	rm -rf biodivine/docs/_build
 	$(PYTHON) -m sphinx -W -b html biodivine/docs biodivine/docs/_build
+	# `sphinx -W` passes even when a module is missing from the reference, so the build is checked
+	# for the pages of every library: each submodule has to appear in the built HTML.
+	@for module in xml_dom sbml; do \
+		test -n "$$(grep -rl "biodivine.$$module" biodivine/docs/_build --include="*.html")" || \
+		{ echo "the API reference has no page for biodivine.$$module"; exit 1; }; \
+	done
 
 verify: lint develop test docs
 	RUSTDOCFLAGS="-D warnings" cargo doc --no-deps --workspace

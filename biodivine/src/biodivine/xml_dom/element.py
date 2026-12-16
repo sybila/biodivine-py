@@ -11,8 +11,10 @@ from .name import QualifiedName
 from .namespace import Namespace
 from .node import Node
 
-if TYPE_CHECKING:  # pragma: no cover - import cycle is broken on purpose
-    from .document import Document
+if TYPE_CHECKING:
+    # Imported under a name of its own so the annotations can say which `Document` they mean: the
+    # package has one per library, and an unqualified `Document` is ambiguous in the reference.
+    from . import document as xml_dom_document  # pragma: no cover - import cycle is broken on purpose
 
 NameLike = Union[QualifiedName, str, Tuple[str, Union[Namespace, str, None]]]
 
@@ -20,7 +22,7 @@ NameLike = Union[QualifiedName, str, Tuple[str, Union[Namespace, str, None]]]
 class Element(Node):
     """A handle to an element node.
 
-    Inherits the whole tree API from :class:`Node` (so ``element.children()``, ``element.detach()``
+    Inherits the whole tree API from :class:`~biodivine.xml_dom.Node` (so ``element.children()``, ``element.detach()``
     and friends work directly) and adds the element-specific surface: the expanded name, attributes
     and namespace declarations. Elements are created by :meth:`Document.create_element`; the class
     has no public constructor.
@@ -72,6 +74,15 @@ class Element(Node):
         inner = self._element.namespace()
         return None if inner is None else Namespace._wrap(inner)
 
+    def has_name(self, local_name: str, namespace: Union[Namespace, str, None] = None) -> bool:
+        """Whether the expanded name is ``local_name`` in ``namespace`` (a namespace or a URI).
+
+        ``None`` means "in no namespace". The prefix is ignored: two elements with the same local
+        name and namespace URI are the same kind of element however they are written.
+        """
+        uri = namespace.uri if isinstance(namespace, Namespace) else namespace
+        return self._element.has_name(local_name, uri)
+
     def set_qualified_name(self, name: NameLike) -> None:
         """Changes the name of this element. No namespace declaration is touched."""
         self._element.set_qualified_name(_convert.unwrap_name(name))
@@ -97,6 +108,18 @@ class Element(Node):
         value = self.attribute(name)
         return default if value is None else value
 
+    def attributes_with_local_name(self, local_name: str) -> List[Tuple[QualifiedName, str]]:
+        """The attributes with this local name in any namespace, as ``(QualifiedName, value)`` pairs.
+
+        The attribute in no namespace (if any) comes first, then the namespaced ones by namespace
+        URI. This is the lookup for a vocabulary that allows an attribute both unprefixed and
+        prefixed.
+        """
+        return [
+            (QualifiedName._wrap(name), value)
+            for name, value in self._element.attributes_with_local_name(local_name)
+        ]
+
     def has_attribute(self, name: NameLike) -> bool:
         """Whether an attribute with that expanded name exists."""
         return self._element.has_attribute(_convert.unwrap_name(name))
@@ -115,6 +138,28 @@ class Element(Node):
     def clear_attributes(self) -> None:
         """Removes all attributes."""
         self._element.clear_attributes()
+
+    # -- content --------------------------------------------------------------------------
+    @property
+    def text_content(self) -> str:
+        """The character data of this element's subtree, concatenated in document order.
+
+        Assigning to it replaces every child with one text node (see :meth:`set_text_content`).
+        """
+        return self._node.text_content()
+
+    @text_content.setter
+    def text_content(self, text: str) -> None:
+        self.set_text_content(text)
+
+    def set_text_content(self, text: str) -> None:
+        """Replaces every child with one text node holding ``text`` (no child if it is empty).
+
+        The removed children are detached, so existing handles to them stay usable. Raises
+        `XmlSyntaxError` if the text contains characters that are not legal in XML; the element is
+        unchanged in that case.
+        """
+        self._element.set_text_content(text)
 
     # -- namespaces -----------------------------------------------------------------------
     @property
@@ -200,11 +245,11 @@ class Element(Node):
         """A detached copy of this element without children, in the same document."""
         return Element._wrap(self._element.shallow_clone())
 
-    def deep_clone_into(self, target: "Document") -> "Element":
+    def deep_clone_into(self, target: "xml_dom_document.Document") -> "Element":
         """A detached deep copy of this element in ``target``."""
         return Element._wrap(self._element.deep_clone_into(_convert.unwrap_document(target)))
 
-    def shallow_clone_into(self, target: "Document") -> "Element":
+    def shallow_clone_into(self, target: "xml_dom_document.Document") -> "Element":
         """A detached copy of this element (no children) in ``target``."""
         return Element._wrap(
             self._element.shallow_clone_into(_convert.unwrap_document(target))

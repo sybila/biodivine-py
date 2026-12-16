@@ -10,7 +10,7 @@ resolver = "3"
 # `dynamic = ["version"]`), `biodivine/pyproject.toml` repeats it, together with an exact pin of
 # `biodivine-sys`, and so does `conda/recipe.yaml`. `biodivine/tests/test_package.py` checks that
 # the four numbers agree.
-version = "0.1.0"
+version = "0.2.0"
 rust-version = "1.95"
 license = "MIT"
 authors = ["Sybila"]
@@ -30,3 +30,8 @@ iter_over_hash_type = "warn"
 
 # Note: no `panic = "abort"` in any profile. PyO3 converts a Rust panic into a Python
 # `PanicException`, which is only possible while unwinding.
+
+# SBML uses the crates.io XML DOM library, while the XML DOM wrapper uses the library in
+# its own Git checkout. Resolve both to the same tag so SBML and the extension share XML types.
+[patch.crates-io]
+biodivine-lib-xml-dom = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.2.0" }

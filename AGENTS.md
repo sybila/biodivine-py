@@ -6,6 +6,13 @@
 - The bindings of a library are split between its own repository (the `_sys` crate: one thin PyO3
   wrapper per Rust item) and this one (the idiomatic Python submodule). A change to a library's
   Python interface usually touches both.
+- The `_sys` crates use release tags in `biodivine-py-sys/Cargo.toml`. The workspace manifest
+  patches SBML's crates.io XML DOM dependency to the same tag as the XML DOM wrapper so both
+  libraries share XML types. The book overrides these sources to use its sibling submodule
+  checkouts.
+- `biodivine/sbml/_generated.py` is generated from the native module by
+  `scripts/gen_sbml_module.py` (a test runs it with `--check`), so the Python object classes cannot
+  drift from the bindings. Add an accessor by changing the wrapper crate and regenerating.
 
 ## Instructions
 

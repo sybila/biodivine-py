@@ -16,7 +16,7 @@ distributions:
 
 | distribution | import name | what it is |
 | --- | --- | --- |
-| [`biodivine`](biodivine) | `biodivine` | the package users install and import: one idiomatic, documented submodule per library (`biodivine.xml_dom`, ...) |
+| [`biodivine`](biodivine) | `biodivine` | the package users install and import: one idiomatic, documented submodule per library (`biodivine.xml_dom`, `biodivine.sbml`, ...) |
 | [`biodivine-sys`](biodivine-py-sys) | `biodivine_sys` | the native extension behind it: the Rust code of every library, linked into one module; an implementation detail of `biodivine` |
 
 ```python
@@ -38,6 +38,7 @@ at [`latest/`](https://biodivine.fi.muni.cz/docs/biodivine-py/latest/).
 | Python module | native module | `_sys` crate | Rust library |
 | --- | --- | --- | --- |
 | `biodivine.xml_dom` | `biodivine_sys.xml_dom` | `biodivine-lib-xml-dom-py-sys` | [`biodivine-lib-xml-dom`](https://github.com/sybila/biodivine-lib-xml-dom) |
+| `biodivine.sbml` | `biodivine_sys.sbml` | `biodivine-lib-sbml-py-sys` | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
 
 ## How the layers fit together
 
@@ -80,11 +81,12 @@ make verify     # all of the above, plus rustdoc and the minimum supported Rust 
 ```
 
 The `_sys` crates are git dependencies of [`biodivine-py-sys/Cargo.toml`](biodivine-py-sys/Cargo.toml),
-pinned to release tags of their repositories. When this repository is checked out as part of the
+pinned to release tags of their repositories. The workspace manifest patches the XML DOM library
+from crates.io to the same tag as its wrapper, which gives SBML and the extension one set of XML
+types. When this repository is checked out as part of the
 `biodivine` workspace, where every library is a submodule next to it, they can be switched to `path`
 dependencies while a library and its bindings change together. The Biodivine book, which must test
-the checked-out libraries, does not edit this repository: its `make python-env` overrides the git
-dependencies with Cargo `[patch]` entries during the build (described in the book's README).
+the checked-out libraries, does not edit this repository: its `make python-env` overrides the wrapper dependencies and the XML DOM library with Cargo `[patch]` entries during the build (described in the book's README).
 
 ### Continuous integration
 

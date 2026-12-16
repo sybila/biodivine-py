@@ -10,8 +10,10 @@ from biodivine_sys import xml_dom as _sys
 from . import _convert
 from .node_id import NodeId
 
-if TYPE_CHECKING:  # pragma: no cover - import cycle is broken on purpose
-    from .document import Document
+if TYPE_CHECKING:
+    # Imported under a name of its own so the annotations can say which `Document` they mean: the
+    # package has one per library, and an unqualified `Document` is ambiguous in the reference.
+    from . import document as xml_dom_document  # pragma: no cover - import cycle is broken on purpose
     from .element import Element
 
 
@@ -37,7 +39,7 @@ _NODE_KINDS = {
 class Node:
     """A handle to one node: an element, text, comment, CDATA section or processing instruction.
 
-    Nodes are created by the ``create_*`` methods of :class:`Document` and found by walking a
+    Nodes are created by the ``create_*`` methods of :class:`~biodivine.xml_dom.Document` and found by walking a
     document; the class has no public constructor. The handle is cheap to copy, stays valid even
     when the node is detached, and can be passed between threads. Copying the handle
     (``copy.copy(node)``) refers to the *same* node; use :meth:`deep_clone`/:meth:`shallow_clone`
@@ -75,7 +77,7 @@ class Node:
         return NodeId._wrap(self._node.id())
 
     @property
-    def document(self) -> "Document":
+    def document(self) -> "xml_dom_document.Document":
         """The document this node belongs to."""
         from .document import Document
 
@@ -85,7 +87,7 @@ class Node:
         """Whether two handles refer to the same node of the same document."""
         return self._node.ptr_eq(_convert.unwrap_node(other))
 
-    def belongs_to(self, document: "Document") -> bool:
+    def belongs_to(self, document: "xml_dom_document.Document") -> bool:
         """Whether this node belongs to ``document``."""
         return self._node.belongs_to(_convert.unwrap_document(document))
 
@@ -107,7 +109,7 @@ class Node:
         return _NODE_KINDS[int(self._node.kind())]
 
     def as_element(self) -> Optional["Element"]:
-        """This node as an :class:`Element`, or ``None`` if it has a different kind."""
+        """This node as an :class:`~biodivine.xml_dom.Element`, or ``None`` if it has a different kind."""
         from .element import Element
 
         inner = self._node.as_element()
@@ -127,6 +129,17 @@ class Node:
     def parent(self) -> Optional["Node"]:
         """The parent node, or ``None`` for a detached node or the document root."""
         return _convert.optional(self._node.parent())
+
+    @property
+    def parent_element(self) -> Optional["Element"]:
+        """The parent as an :class:`~biodivine.xml_dom.Element`, or ``None`` for a detached node or the document root.
+
+        Only elements have children, so this is :attr:`parent` without the :meth:`as_element` step.
+        """
+        from .element import Element
+
+        inner = self._node.parent_element()
+        return None if inner is None else Element._wrap(inner)
 
     @property
     def first_child(self) -> Optional["Node"]:
@@ -163,9 +176,31 @@ class Node:
 
         return [Element._wrap(element) for element in self._node.child_elements()]
 
+    @property
+    def child_element_count(self) -> int:
+        """The number of element children, counted without creating a handle per child."""
+        return self._node.child_element_count()
+
+    def child_element_at(self, index: int) -> Optional["Element"]:
+        """The element child at position ``index`` among the element children, or ``None``.
+
+        The position ignores text, comments and the other non-element children, so it indexes
+        :meth:`child_elements`, not :meth:`children`. A negative index raises ``OverflowError``.
+        """
+        from .element import Element
+
+        inner = self._node.child_element_at(index)
+        return None if inner is None else Element._wrap(inner)
+
     def descendants(self) -> List["Node"]:
         """All descendants, in document order."""
         return _convert.wrap_many(self._node.descendants())
+
+    def descendant_elements(self) -> List["Element"]:
+        """All element descendants, in document order."""
+        from .element import Element
+
+        return [Element._wrap(element) for element in self._node.descendant_elements()]
 
     def __iter__(self) -> Iterator["Node"]:
         return iter(self.children())
@@ -183,6 +218,15 @@ class Node:
         return self.children()[index]
 
     # -- content --------------------------------------------------------------------------
+    @property
+    def text_content(self) -> str:
+        """The character data of this node and its descendants, concatenated in document order.
+
+        A text or CDATA node contributes its content; comments and processing instructions
+        contribute nothing.
+        """
+        return self._node.text_content()
+
     def text(self) -> Optional[str]:
         """The content as text, or ``None`` if this is not a text node."""
         return self._node.text()
@@ -208,7 +252,7 @@ class Node:
         """Appends ``child``, moving it if it is already attached.
 
         Raises `XmlDocumentError` for a foreign document, a cycle or an attempt to attach the root.
-        No namespace declaration is touched: run :meth:`Document.validate` afterwards.
+        No namespace declaration is touched: run :meth:`~biodivine.xml_dom.Document.validate` afterwards.
         """
         self._node.append_child(_convert.unwrap_node(child))
 
@@ -238,11 +282,11 @@ class Node:
         """A detached deep copy of this subtree, in the same document."""
         return Node._wrap(self._node.deep_clone())
 
-    def shallow_clone_into(self, target: "Document") -> "Node":
+    def shallow_clone_into(self, target: "xml_dom_document.Document") -> "Node":
         """A detached copy of this node without children, in ``target``."""
         return Node._wrap(self._node.shallow_clone_into(_convert.unwrap_document(target)))
 
-    def deep_clone_into(self, target: "Document") -> "Node":
+    def deep_clone_into(self, target: "xml_dom_document.Document") -> "Node":
         """A detached deep copy of this subtree in ``target``.
 
         This is the way to move a tree between documents (attaching a node to a parent of another
