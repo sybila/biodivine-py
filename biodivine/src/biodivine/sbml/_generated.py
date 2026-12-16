@@ -474,7 +474,7 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
         "children": ["annotation", "notes", "replaced_by", "uncertainty"],
         "constants": ["ELEMENT_NAME", "ELEMENT_NAMESPACE", "XSI_TYPE"],
         "lists": ["changed_maths", "compartments", "constraints", "dimensions", "events", "function_definitions", "gene_products", "groups", "indices", "initial_assignments", "layouts", "objectives", "parameters", "ports", "qual_species", "reactions", "replaced_elements", "rules", "species", "species_types", "submodels", "transitions", "uncertainties", "unit_definitions"],
-        "methods": ["is_element", "set_active_objective"],
+        "methods": ["clear_active_objective", "is_element", "set_active_objective"],
         "static_methods": ["default", "element_names", "for_child_element", "matches_element", "new_empty", "try_from_element"],
     },
     "ModelDefinition": {
@@ -872,4 +872,4 @@ CLASSES: Dict[str, Dict[str, List[str]]] = {
 }
 
 #: The version of the library the data was generated from.
-__version__ = "0.2.1"
+__version__ = "0.3.0"
