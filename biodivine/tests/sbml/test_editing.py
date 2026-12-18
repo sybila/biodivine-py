@@ -35,8 +35,10 @@ def test_infix_round_trip_and_diagnostics():
     assert printed.text == "piecewise(2, 3 * s > 1, 0)"
     assert sbml.print_infix(sbml.parse_infix(document, printed.text)) == printed
 
-    with pytest.raises(sbml.InfixError) as error:
+    with pytest.raises(sbml.SbmlError) as error:
         sbml.parse_infix(document, "s + @")
+    assert isinstance(error.value, sbml.InfixError)
+    assert isinstance(error.value, ValueError)
     diagnostic, = error.value.diagnostics
     assert (diagnostic.start, diagnostic.end) == (4, 5)
     assert diagnostic.message

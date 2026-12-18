@@ -1,6 +1,6 @@
 """The exception hierarchy raised by this library.
 
-All exceptions derive from :class:`SbmlError`, and each one stands for one way an operation on a document can fail:
+SBML-specific exceptions derive from :class:`SbmlError`.
 
 * :class:`SbmlXmlError` - the input is not a well-formed XML document (or declares an encoding other
   than UTF-8).
@@ -18,6 +18,9 @@ All exceptions derive from :class:`SbmlError`, and each one stands for one way a
 * :class:`SbmlValidationError` - raised by :meth:`~biodivine.sbml.Document.validate_strict` when the
   document has an issue of severity ``ERROR``; its ``issues`` attribute is the
   :class:`~biodivine.sbml.ValidationResult`.
+* :class:`~biodivine.sbml.InfixError` - infix formula parsing failed. The exception also derives
+  from ``ValueError``. Its ``diagnostics`` attribute holds the messages and source ranges.
+* :class:`~biodivine.sbml.references.RenameError` - the library refused an identifier rename.
 
 A document that *violates a rule* of the specification is not an error: :meth:`Document.validate`
 returns the issues, and only the strict form raises.

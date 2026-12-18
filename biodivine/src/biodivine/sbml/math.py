@@ -44,6 +44,7 @@ from typing import Any, List, Optional, Tuple, Union
 from biodivine_sys import sbml as _sys
 
 from ._convert import register, unwrap, wrap
+from .errors import SbmlError
 
 
 class _MathValue:
@@ -287,7 +288,7 @@ class InfixDiagnostic:
     message: str
 
 
-class InfixError(ValueError):
+class InfixError(SbmlError, ValueError):
     """A formula could not be parsed. The diagnostics locate the syntax errors."""
 
     def __init__(self, diagnostics: Tuple[InfixDiagnostic, ...]) -> None:
