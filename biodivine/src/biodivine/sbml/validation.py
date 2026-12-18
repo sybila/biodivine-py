@@ -132,6 +132,11 @@ class RuleDescriptor:
         return _severity(self._native.severity)
 
     @property
+    def package(self) -> Optional[str]:
+        """The SBML package prefix, or `None` for a rule without a package."""
+        return self._native.package
+
+    @property
     def summary(self) -> str:
         """A one-line description of what the rule checks."""
         return self._native.summary

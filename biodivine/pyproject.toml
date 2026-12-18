@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "biodivine"
 # Kept equal to `[workspace.package] version` in ../Cargo.toml; `tests/test_package.py` checks it.
-version = "0.2.0"
+version = "0.3.0"
 description = "Python interface of the Biodivine libraries for systems biology."
 requires-python = ">=3.9"
 readme = "README.md"
@@ -24,7 +24,7 @@ classifiers = [
 ]
 # The native extension is released together with this package and pinned exactly: the pure-Python
 # layer relies on the precise API of the `_sys` modules it wraps.
-dependencies = ["biodivine-sys==0.2.0"]
+dependencies = ["biodivine-sys==0.3.0"]
 
 [project.urls]
 Homepage = "https://github.com/sybila/biodivine-py"

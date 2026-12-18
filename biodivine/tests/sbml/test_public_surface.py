@@ -55,6 +55,13 @@ NOT_EXPORTED: Dict[str, str] = {}
 
 #: The classes of this package that the manifest does not report.
 OWN_CLASSES = {
+    "InfixDiagnostic": "a formula parse diagnostic",
+    "InfixError": "the diagnostics from a refused formula",
+    "PrintedFormula": "printed text and whether it is losslessly editable",
+    "ReferenceEntry": "one row of the reference table",
+    "ReferenceSite": "one reference to an identifier",
+    "RenameError": "why an identifier rename was refused",
+    "RenameSite": "one site affected by a rename",
     "Document": "the ``<sbml>`` container",
     "SbmlObject": "the base class of every object of the model",
     "SbmlList": "the sequence view of a ``listOf…`` element",
@@ -72,11 +79,20 @@ OWN_CLASSES = {
     "SbmlUnits": "the units of a value",
 }
 
-#: The two enumerations of this package.
-ENUMS = {"RuleKind", "Severity"}
+#: Enumerations used by the validation and reference APIs.
+ENUMS = {
+    "ReferenceBasis", "ReferenceKind", "ReferenceSiteKind", "RenameSiteKind", "RuleKind", "Severity",
+}
 
 #: The functions of this package.
 FUNCTIONS = {
+    "find_entry",
+    "parse_infix",
+    "print_infix",
+    "references_to",
+    "references_to_metaid",
+    "rename_metaid",
+    "rename_sid",
     "read",
     "reads",
     "is_package_namespace_of",
@@ -88,6 +104,8 @@ FUNCTIONS = {
 
 #: The constants of this package: the version, the namespace constants and the URL sets.
 CONSTANTS = {
+    "OPAQUE_MARKER",
+    "REFERENCE_TABLE",
     "__version__",
     "MAX_DOCUMENT_DEPTH",
     "NS_SBML_CORE",
@@ -142,6 +160,7 @@ HEADINGS = [
     "the object model: every class of the library, re-exported from `objects`",
     "validation",
     "math",
+    "references",
     "extensions: the namespace constants",
     "extensions: the predicates over a namespace",
     "errors",
@@ -149,11 +168,11 @@ HEADINGS = [
 
 #: The submodules of the package. Every one of them is reachable as an attribute of
 #: ``biodivine.sbml``; ``_convert`` is not in the list because ``dir`` hides its leading underscore.
-SUBMODULES = ("document", "errors", "list", "math", "objects", "validation")
+SUBMODULES = ("document", "errors", "list", "math", "objects", "references", "validation")
 
 #: The submodules with a surface of their own. ``objects`` builds the classes from the generated
 #: data and declares no ``__all__``; the classes it builds are exported by the package instead.
-SUBMODULES_WITH_ALL = ("document", "errors", "list", "math", "validation")
+SUBMODULES_WITH_ALL = ("document", "errors", "list", "math", "references", "validation")
 
 #: ``property -> why``: the accessors that still hand back an object of the native extension. They
 #: would be defects of the layer, not a contract: a docstring of this package promises a class of
@@ -365,7 +384,7 @@ def test_the_rest_of_the_surface_is_of_this_package() -> None:
     for name in FUNCTIONS:
         value = getattr(sbml, name)
         assert callable(value) and not isinstance(value, type), name
-    for name in CONSTANTS - {"__version__"}:
+    for name in CONSTANTS - {"__version__", "REFERENCE_TABLE"}:
         value = getattr(sbml, name)
         assert isinstance(value, (str, tuple, int)), (name, type(value))
         assert not isinstance(value, type), name
@@ -549,9 +568,9 @@ def test_the_rule_table_is_data_a_caller_can_read() -> None:
 def test_the_native_functions_and_constants_are_re_exported_as_they_are() -> None:
     """The predicates and the namespace data stay native values, which is their point."""
     native = _native()
-    for name in FUNCTIONS - {"read", "reads", "set_xsi_type"}:
+    for name in {"is_package_namespace_of", "package_of_namespace_url", "package_urls_of", "written_url_of"}:
         assert getattr(sbml, name) is getattr(native, name), name
-    for name in CONSTANTS - {"__version__"}:
+    for name in CONSTANTS - {"__version__", "REFERENCE_TABLE"}:
         value = getattr(sbml, name)
         # The namespace pairs and the URL sets are lists natively and tuples here, so a name that
         # spells a list of URLs is compared as a sequence.

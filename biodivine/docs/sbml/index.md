@@ -6,9 +6,9 @@ SBML Level 3 packages. The implementation is the Rust crate `biodivine-lib-sbml`
 Pythonic layer on top of it, so the behaviour, down to the error messages and the rule ids, is the
 same in both languages.
 
-Three layers are visible in the import path, and everything documented here is the third: the Rust
-library, the native extension `biodivine_sys.sbml` (a one-to-one mirror, importable but not part of
-the documented surface), and `biodivine.sbml` itself (argument coercion, Pythonic protocols).
+The Rust library implements the SBML operations, and the native extension `biodivine_sys.sbml`
+exposes them to `biodivine.sbml`. The public Python module adds argument coercion and Python
+protocols for inspecting, editing, and validating documents.
 
 The library types the SBML Level 3 Version 2 core specification and ten Level 3 packages, checks the
 conformance rules it implements under the rule ids of the specification, reads and repairs invalid
@@ -61,6 +61,11 @@ reaction.id = "r"
 model.create_reactions().append(reaction)   # creates <listOfReactions> if it is absent
 ```
 
+Attribute access also works while you build or repair an incomplete element. For example,
+`UnitDefinition.id` returns `None` if it is missing, even though SBML requires the identifier.
+Use document validation to check whether the resulting model conforms to the specification.
+When you clear a package attribute, the library uses the package namespace already in the document.
+
 `new_empty()` of an object class creates an element that belongs to a document and has no place in it
 yet; appending it to a list, or setting it as a child, puts it there. An object reaches its document
 through `.sbml_root`, which is a {class}`~biodivine.sbml.Document`; the document's `.root` and an
@@ -85,6 +90,33 @@ formula.set_expression(sbml.MathNode.apply(document, sbml.MathOperator.TIMES, [k
 
 formula.expression.kind                    # MathNodeKind(apply)
 ```
+
+Use infix text when you want to enter or display a formula. This example replaces the formula
+above with an equivalent expression and checks whether it can be edited in text form.
+
+```python
+formula.set_expression(sbml.parse_infix(document, "k1 * s"))
+printed = sbml.print_infix(formula.expression)
+assert printed.is_losslessly_editable
+assert printed.text == "k1 * s"
+```
+
+## Renaming identifiers
+
+Scan references before renaming a declaration. This example finds uses of `s` and renames the
+species along with those references, including the MathML formula.
+
+```python
+sites = sbml.references_to(model, "s")
+assert any(site.kind is sbml.ReferenceSiteKind.MATH_IDENTIFIER for site in sites)
+changes = sbml.rename_sid(model, "s", "substrate")
+assert all(site.rewritten for site in changes)
+assert sbml.print_infix(formula.expression).text == "k1 * substrate"
+sbml.rename_sid(model, "substrate", "s")
+```
+
+Use `references_to_metaid()` and `rename_metaid()` for document-wide metadata identifiers.
+`REFERENCE_TABLE` and `find_entry()` describe which objects each reference attribute can name.
 
 ## Validation
 
@@ -175,6 +207,20 @@ gene_products.append(gene)
 [product.id for product in model.gene_products]    # ['g1']
 ```
 
+For an FBC objective, call `set_active_objective()` with the objective's ID. Calling
+`clear_active_objective()` clears the selection and keeps the objective in the model.
+
+```python
+objective = sbml.Objective.new(document, "growth", "maximize")
+model.create_objectives().append(objective)
+model.set_active_objective("growth")
+assert model.active_objective == "growth"
+
+model.clear_active_objective()
+assert model.active_objective is None
+assert model.objectives[0].id == "growth"
+```
+
 Printing an issue displays its severity, rule, location, and message. The `location` property gives
 the path separately. Validation raises `SbmlNestingDepthError` for documents deeper than
 `MAX_DOCUMENT_DEPTH`.
@@ -190,7 +236,7 @@ sbml.NS_FBC                                # ('fbc', 'http://www.sbml.org/sbml/l
 sbml.package_of_namespace_url(sbml.URL_PACKAGE_FBC)      # 'fbc'
 sbml.is_package_namespace_of(sbml.URL_PACKAGE_FBC, "fbc")   # True
 rule = sbml.RuleSet.CORE.get("10301")
-rule.id, rule.severity.name, rule.kind.name    # ('10301', 'ERROR', 'SPEC_RULE')
+rule.id, rule.severity.name, rule.package      # ('10301', 'ERROR', 'core')
 sbml.RuleSet.CORE.is_spec_rule("not-validated")    # False
 ```
 
