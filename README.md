@@ -119,7 +119,8 @@ the checked-out libraries, does not edit this repository: its `make python-env` 
 
 ## Releasing
 
-Both distributions are released together, with the same version:
+Both distributions share a release version. Each bundled Rust library has its own version
+reported by the corresponding Python submodule.
 
 1. Pin every `_sys` crate to a release tag of its library.
 2. Set the new version in `[workspace.package]` of [`Cargo.toml`](Cargo.toml), twice (the version
