@@ -75,6 +75,47 @@ def test_read_and_inspect():
     assert species.initial_concentration == 1.0
 
 
+def test_clear_attributes_in_existing_fbc_document():
+    source = L3V2.replace(
+        'level="3" version="2"',
+        'level="3" version="2" '
+        'xmlns:flux="http://www.sbml.org/sbml/level3/version1/fbc/version1" '
+        'flux:required="false"',
+    ).replace(
+        "<model>", '<model flux:strict="false">'
+    ).replace(
+        "</model>",
+        '<flux:listOfObjectives flux:activeObjective="growth">'
+        '<flux:objective flux:id="growth" flux:type="maximize"/>'
+        '</flux:listOfObjectives></model>',
+    )
+    document = sbml.reads(source)
+    model = document.model
+
+    assert model.active_objective == "growth"
+    assert model.strict is False
+    model.clear_active_objective()
+    model.strict = None
+
+    assert model.active_objective is None
+    assert model.strict is None
+    assert model.objectives[0].id == "growth"
+    xml = document.to_string()
+    assert "flux:activeObjective" not in xml
+    assert "flux:strict" not in xml
+    assert sbml.URL_PACKAGE_FBC not in xml
+
+
+def test_required_unit_definition_id_can_be_edited_on_an_incomplete_element():
+    document = sbml.reads(L3V2)
+    unit = sbml.UnitDefinition.new_empty(document)
+    assert unit.id is None
+    unit.id = "speed"
+    assert unit.id == "speed"
+    unit.id = None
+    assert unit.id is None
+
+
 def test_read_from_a_file(tmp_path):
     path = tmp_path / "model.sbml"
     path.write_text(L3V2, encoding="utf-8")

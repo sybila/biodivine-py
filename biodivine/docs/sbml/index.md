@@ -6,9 +6,10 @@ SBML Level 3 packages. The implementation is the Rust crate `biodivine-lib-sbml`
 Pythonic layer on top of it, so the behaviour, down to the error messages and the rule ids, is the
 same in both languages.
 
-Three layers are visible in the import path, and everything documented here is the third: the Rust
-library, the native extension `biodivine_sys.sbml` (a one-to-one mirror, importable but not part of
-the documented surface), and `biodivine.sbml` itself (argument coercion, Pythonic protocols).
+The Rust library implements the SBML operations, and the native extension `biodivine_sys.sbml`
+exposes them to `biodivine.sbml`. The public Python module adds argument coercion and Python
+protocols. SBML 0.3.0's infix formula parser and printer, scope-aware reference scanning and
+renaming, and rule-package metadata are available in Rust and used by the SBML Workbench.
 
 The library types the SBML Level 3 Version 2 core specification and ten Level 3 packages, checks the
 conformance rules it implements under the rule ids of the specification, reads and repairs invalid
@@ -60,6 +61,11 @@ reaction = sbml.Reaction.new_empty(document)    # detached until it is appended
 reaction.id = "r"
 model.create_reactions().append(reaction)   # creates <listOfReactions> if it is absent
 ```
+
+Attribute access also works while you build or repair an incomplete element. For example,
+`UnitDefinition.id` returns `None` if it is missing, even though SBML requires the identifier.
+Use document validation to check whether the resulting model conforms to the specification.
+When you clear a package attribute, the library uses the package namespace already in the document.
 
 `new_empty()` of an object class creates an element that belongs to a document and has no place in it
 yet; appending it to a list, or setting it as a child, puts it there. An object reaches its document
@@ -173,6 +179,20 @@ gene = sbml.GeneProduct.new_empty(document)
 gene.id = "g1"
 gene_products.append(gene)
 [product.id for product in model.gene_products]    # ['g1']
+```
+
+For an FBC objective, call `set_active_objective()` with the objective's ID. Calling
+`clear_active_objective()` clears the selection and keeps the objective in the model.
+
+```python
+objective = sbml.Objective.new(document, "growth", "maximize")
+model.create_objectives().append(objective)
+model.set_active_objective("growth")
+assert model.active_objective == "growth"
+
+model.clear_active_objective()
+assert model.active_objective is None
+assert model.objectives[0].id == "growth"
 ```
 
 Printing an issue displays its severity, rule, location, and message. The `location` property gives
