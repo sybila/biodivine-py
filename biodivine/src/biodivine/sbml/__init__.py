@@ -128,6 +128,12 @@ from .errors import (
 )
 from .list import SbmlList
 from .math import (
+    OPAQUE_MARKER,
+    InfixDiagnostic,
+    InfixError,
+    PrintedFormula,
+    parse_infix,
+    print_infix,
     Math,
     MathArity,
     MathConstant,
@@ -139,6 +145,22 @@ from .math import (
 )
 from .objects import CLASSES as _CLASSES
 from .objects import SbmlObject
+from .references import (
+    REFERENCE_TABLE,
+    ReferenceBasis,
+    ReferenceEntry,
+    ReferenceKind,
+    ReferenceSite,
+    ReferenceSiteKind,
+    RenameError,
+    RenameSite,
+    RenameSiteKind,
+    find_entry,
+    references_to,
+    references_to_metaid,
+    rename_metaid,
+    rename_sid,
+)
 from .validation import Issue, RuleDescriptor, RuleKind, RuleSet, Severity, ValidationResult
 
 from biodivine_sys import sbml as _sys
@@ -334,6 +356,8 @@ __all__ = [
     "Severity",
     "ValidationResult",
     # math
+    "InfixDiagnostic",
+    "InfixError",
     "Math",
     "MathArity",
     "MathConstant",
@@ -341,7 +365,26 @@ __all__ = [
     "MathNodeKind",
     "MathOperator",
     "MathSymbol",
+    "OPAQUE_MARKER",
+    "PrintedFormula",
     "SbmlUnits",
+    "parse_infix",
+    "print_infix",
+    # references
+    "REFERENCE_TABLE",
+    "ReferenceBasis",
+    "ReferenceEntry",
+    "ReferenceKind",
+    "ReferenceSite",
+    "ReferenceSiteKind",
+    "RenameError",
+    "RenameSite",
+    "RenameSiteKind",
+    "find_entry",
+    "references_to",
+    "references_to_metaid",
+    "rename_metaid",
+    "rename_sid",
     # extensions: the namespace constants
     "ARRAYS_NAMESPACE_URLS",
     "COMP_NAMESPACE_URLS",

@@ -127,6 +127,19 @@ api-req
 .. autofunction:: biodivine.sbml.written_url_of
 ```
 
+## Formula and reference editing
+
+```{eval-rst}
+.. autoclass:: biodivine.sbml.InfixDiagnostic
+.. autoclass:: biodivine.sbml.InfixError
+.. autoclass:: biodivine.sbml.PrintedFormula
+.. autodata:: biodivine.sbml.OPAQUE_MARKER
+.. autofunction:: biodivine.sbml.parse_infix
+.. autofunction:: biodivine.sbml.print_infix
+.. automodule:: biodivine.sbml.references
+   :members:
+```
+
 ## Validation
 
 ```{eval-rst}

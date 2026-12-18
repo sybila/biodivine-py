@@ -6,7 +6,7 @@
 - The bindings of a library are split between its own repository (the `_sys` crate: one thin PyO3
   wrapper per Rust item) and this one (the idiomatic Python submodule). A change to a library's
   Python interface usually touches both.
-- The `_sys` crates use release tags in `biodivine-py-sys/Cargo.toml`. The workspace manifest
+- The `_sys` crates use release tags or specific revisions in `biodivine-py-sys/Cargo.toml`. The workspace manifest
   patches SBML's crates.io XML DOM dependency to the same tag as the XML DOM wrapper so both
   libraries share XML types. The book overrides these sources to use its sibling submodule
   checkouts.
@@ -18,6 +18,11 @@
 
 - `make verify` runs every check (fmt, clippy, cargo test, pytest, ruff, docs with warnings as
   errors, MSRV). Run it after every non-trivial change.
+- When bumping a library dependency, restore feature parity with the new Rust version in the
+  same integration. Review the public Rust API diff, verify the native wrapper and the public
+  Python package expose every new or changed capability, and update the generated inventory,
+  API docs, and tests. Use Python equivalents for Rust-specific representations. A version
+  bump, generated-manifest match, or passing existing tests alone does not establish parity.
 - `biodivine-py-sys` contains no bindings of its own; it only links the `_sys` crates together.
 - The pure-Python layer never returns a `biodivine_sys` object: every value is a class of the
   `biodivine` package (the exception classes are the one exception, re-exported with the submodule

@@ -38,7 +38,8 @@ document it reads first.
 
 from __future__ import annotations
 
-from typing import Any, List, Optional, Union
+from dataclasses import dataclass
+from typing import Any, List, Optional, Tuple, Union
 
 from biodivine_sys import sbml as _sys
 
@@ -271,6 +272,51 @@ for _class, _native in (
 
 
 register(_sys.SbmlUnits, SbmlUnits)
+
+
+#: Marker used by the infix printer for unsupported subtrees.
+OPAQUE_MARKER = _sys.OPAQUE_MARKER
+
+
+@dataclass(frozen=True)
+class InfixDiagnostic:
+    """A formula parse diagnostic with a half-open UTF-8 byte range."""
+
+    start: int
+    end: int
+    message: str
+
+
+class InfixError(ValueError):
+    """A formula could not be parsed. The diagnostics locate the syntax errors."""
+
+    def __init__(self, diagnostics: Tuple[InfixDiagnostic, ...]) -> None:
+        super().__init__("; ".join(diagnostic.message for diagnostic in diagnostics))
+        self.diagnostics = diagnostics
+
+
+@dataclass(frozen=True)
+class PrintedFormula:
+    """A printed formula and whether it can be parsed back without losing content."""
+
+    text: str
+    is_losslessly_editable: bool
+
+
+def parse_infix(document: Any, text: str) -> MathNode:
+    """Parse infix text into a detached MathML node owned by the given document.
+
+    Accepts an SBML or XML DOM document. Raises :class:`InfixError` for invalid syntax.
+    """
+    node, diagnostics = _sys.parse_infix(unwrap(document), text)
+    if node is None:
+        raise InfixError(tuple(InfixDiagnostic(*error) for error in diagnostics))
+    return MathNode._wrap(node)
+
+
+def print_infix(node: MathNode) -> PrintedFormula:
+    """Print a MathML node in the supported subset of libSBML Level 3 formula syntax."""
+    return PrintedFormula(*_sys.print_infix(unwrap(node)))
 
 
 class MathNode:
@@ -576,6 +622,8 @@ register(_sys.MathNode, MathNode)
 register(_sys.Math, Math)
 
 __all__ = [
+    "InfixDiagnostic",
+    "InfixError",
     "Math",
     "MathArity",
     "MathConstant",
@@ -583,5 +631,9 @@ __all__ = [
     "MathNodeKind",
     "MathOperator",
     "MathSymbol",
+    "OPAQUE_MARKER",
+    "PrintedFormula",
     "SbmlUnits",
+    "parse_infix",
+    "print_infix",
 ]

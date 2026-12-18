@@ -85,7 +85,7 @@ make verify     # all of the above, plus rustdoc and the minimum supported Rust 
 ```
 
 The `_sys` crates are git dependencies of [`biodivine-py-sys/Cargo.toml`](biodivine-py-sys/Cargo.toml),
-pinned to release tags of their repositories. The workspace manifest patches the XML DOM library
+pinned to release tags or specific revisions of their repositories. The workspace manifest patches the XML DOM library
 from crates.io to the same tag as its wrapper, which gives SBML and the extension one set of XML
 types. When this repository is checked out as part of the
 `biodivine` workspace, where every library is a submodule next to it, they can be switched to `path`
