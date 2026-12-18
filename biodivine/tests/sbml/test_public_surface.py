@@ -79,7 +79,7 @@ OWN_CLASSES = {
     "SbmlUnits": "the units of a value",
 }
 
-#: The two enumerations of this package.
+#: Enumerations used by the validation and reference APIs.
 ENUMS = {
     "ReferenceBasis", "ReferenceKind", "ReferenceSiteKind", "RenameSiteKind", "RuleKind", "Severity",
 }

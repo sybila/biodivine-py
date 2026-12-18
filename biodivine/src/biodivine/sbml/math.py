@@ -292,7 +292,8 @@ class InfixError(SbmlError, ValueError):
     """A formula could not be parsed. The diagnostics locate the syntax errors."""
 
     def __init__(self, diagnostics: Tuple[InfixDiagnostic, ...]) -> None:
-        super().__init__("; ".join(diagnostic.message for diagnostic in diagnostics))
+        message = "; ".join(diagnostic.message for diagnostic in diagnostics)
+        super().__init__(message or "Could not parse the infix formula.")
         self.diagnostics = diagnostics
 
 

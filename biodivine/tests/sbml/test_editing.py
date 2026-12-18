@@ -44,6 +44,12 @@ def test_infix_round_trip_and_diagnostics():
     assert diagnostic.message
 
 
+def test_infix_error_has_a_message_without_diagnostics():
+    error = sbml.InfixError(())
+    assert str(error) == "Could not parse the infix formula."
+    assert error.diagnostics == ()
+
+
 def test_reference_scan_and_rename_respect_model_scope():
     document = sbml.reads(SOURCE)
     model = document.model
