@@ -408,6 +408,21 @@ def test_the_dynamics_policy_gates_the_boolean_encoding(tmp_path: Path) -> None:
     assert "boolean-encoding" in codes
 
 
+def test_the_input_handling_option_reaches_the_rust_side(tmp_path: Path) -> None:
+    # `a` is an input: it has a regulation and no function. MaBoSS writes an input as a node
+    # with no attributes under `omit`, and with its identity function under `identity`.
+    source = write(tmp_path / "model.aeon", "a -> b\n$b: !a\n")
+    omitted = biodivine.convert(
+        source, tmp_path / "omit.bnd", ConversionOptions().with_input_handling("omit")
+    )
+    identity = biodivine.convert(
+        source, tmp_path / "identity.bnd", ConversionOptions().with_input_handling("identity")
+    )
+    assert "node a {}" in str(omitted.value)
+    assert str(omitted.value) != str(identity.value)
+    assert "logic = a;" in str(identity.value)
+
+
 def test_the_bma_import_options_reach_the_rust_side(tmp_path: Path) -> None:
     source = write(tmp_path / "model.bma.json", BMA_ARITH_JSON)
     # The default options read the model ...
