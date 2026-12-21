@@ -66,6 +66,7 @@ from . import tabular_qual as tabular_qual
 from .aeon import AeonModel
 from .bnet import BnetModel
 from .booleannet import BooleannetModel
+from .bma import BmaImportOptions
 from .conversion import (
     Conversion,
     ConversionOptions,
@@ -81,6 +82,7 @@ from .tabular_qual import TabularQualModel
 
 __all__ = [
     "AeonModel",
+    "BmaImportOptions",
     "BnetModel",
     "BooleannetModel",
     "Conversion",

@@ -10,10 +10,11 @@ __all__ = ["ModelFormat"]
 
 
 class ModelFormat:
-    """A model format, detected from a file path and from the text it holds.
+    """A model format, detected from a file path and from the content it holds.
 
-    The detection inspects the path first and the content second, so a file whose extension lies
-    (or has none) is still recognized by what it contains.
+    The detection inspects the content first and only falls back to the path's extension when the
+    content says nothing, so a file whose extension lies (or has none) is still recognized by what
+    it contains.
     """
 
     __slots__ = ("_native",)
@@ -34,6 +35,17 @@ class ModelFormat:
         return None if found is None else ModelFormat(found)
 
     @staticmethod
+    def from_bytes(data: bytes) -> Optional["ModelFormat"]:
+        """The format the bytes are written in, or ``None``.
+
+        The zip containers (a GINsim ``.zginml`` archive, an XLSX workbook) are recognized by
+        their signature and their entry names; every text format by its content read as UTF-8.
+        Bytes that are neither are ``None``.
+        """
+        found = _sys.ModelFormat.from_bytes(data)
+        return None if found is None else ModelFormat(found)
+
+    @staticmethod
     def detect(path: Optional[Any], text: str) -> Optional["ModelFormat"]:
         """The format of the file at `path` holding `text`, or ``None``.
 
@@ -41,6 +53,16 @@ class ModelFormat:
         otherwise.
         """
         found = _sys.ModelFormat.detect(path, text)
+        return None if found is None else ModelFormat(found)
+
+    @staticmethod
+    def detect_bytes(path: Optional[Any], data: bytes) -> Optional["ModelFormat"]:
+        """The format of the file at `path` holding these bytes, or ``None``.
+
+        The content decides when it speaks — including for the binary containers, which
+        :meth:`detect` cannot take as text — and the extension is the fallback.
+        """
+        found = _sys.ModelFormat.detect_bytes(path, data)
         return None if found is None else ModelFormat(found)
 
     @property

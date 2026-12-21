@@ -24,7 +24,15 @@ def _workspace_version() -> str:
 
 
 def test_every_library_is_a_submodule() -> None:
-    assert biodivine.__all__ == ["__version__", "io_bma", "io_logical", "sbml", "xml_dom"]
+    assert biodivine.__all__ == [
+        "__version__",
+        "ConvertError",
+        "convert",
+        "io_bma",
+        "io_logical",
+        "sbml",
+        "xml_dom",
+    ]
     assert biodivine_sys.__all__ == ["__version__", "xml_dom", "sbml", "io_logical", "io_bma"]
     assert isinstance(biodivine.xml_dom, ModuleType)
     assert isinstance(biodivine.sbml, ModuleType)

@@ -72,6 +72,30 @@ for issue in report:
 assert report.is_valid
 ```
 
+## Conversion between formats
+
+`biodivine.convert` converts a model file from any supported format to any other, picking both
+formats from the files. It returns the converted model and the report of everything the conversion
+dropped or rewrote; the same conversion runs as `python -m biodivine convert model.aeon model.bnet`.
+
+```python
+from pathlib import Path
+import tempfile
+
+import biodivine
+
+with tempfile.TemporaryDirectory() as directory:
+    source = Path(directory) / "model.aeon"
+    target = Path(directory) / "model.bnet"
+    source.write_text("$a: 1\na -> b\n$b: !a\n", encoding="utf-8")
+
+    result = biodivine.convert(source, target)
+
+    assert len(result.value) == 2
+    for entry in result.report:
+        print(entry.code, entry.variable, entry.message)
+```
+
 ## How it fits together
 
 The Rust code of all libraries is compiled into one native extension, distributed as the
