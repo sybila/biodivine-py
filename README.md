@@ -43,6 +43,8 @@ at [`latest/`](https://biodivine.fi.muni.cz/docs/biodivine-py/latest/).
 | --- | --- | --- | --- |
 | `biodivine.xml_dom` | `biodivine_sys.xml_dom` | `biodivine-lib-xml-dom-py-sys` | [`biodivine-lib-xml-dom`](https://github.com/sybila/biodivine-lib-xml-dom) |
 | `biodivine.sbml` | `biodivine_sys.sbml` | `biodivine-lib-sbml-py-sys` | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
+| `biodivine.io_logical` | `biodivine_sys.io_logical` | `biodivine-lib-io-logical-py-sys` | [`biodivine-lib-io-logical`](https://github.com/sybila/biodivine-lib-io-logical) |
+| `biodivine.io_bma` | `biodivine_sys.io_bma` | `biodivine-lib-io-bma-py-sys` | [`biodivine-lib-io-bma`](https://github.com/sybila/biodivine-lib-io-bma) |
 
 ## How the layers fit together
 

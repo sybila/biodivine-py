@@ -7,6 +7,8 @@ package, and every submodule is an idiomatic Python layer over a Rust implementa
 | --- | --- | --- |
 | `biodivine.xml_dom` | build, parse, edit, validate and serialize XML documents, with full namespace support and thread-safe documents | [`biodivine-lib-xml-dom`](https://github.com/sybila/biodivine-lib-xml-dom) |
 | `biodivine.sbml` | read, edit and validate SBML documents, including MathML formulas and Level 3 packages such as FBC, Layout and qual | [`biodivine-lib-sbml`](https://github.com/sybila/biodivine-lib-sbml) |
+| `biodivine.io_logical` | read, write and convert Boolean and multi-valued models in every format — `.aeon`, `.bnet`, BooleanNet, TabularQual, GINsim, MaBoSS, SBML-qual and BMA — through one common model | [`biodivine-lib-io-logical`](https://github.com/sybila/biodivine-lib-io-logical) |
+| `biodivine.io_bma` | read, write and inspect BMA models: their networks, their update functions and their evaluation | [`biodivine-lib-io-bma`](https://github.com/sybila/biodivine-lib-io-bma) |
 
 ```sh
 pip install biodivine
