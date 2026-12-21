@@ -31,7 +31,28 @@ iter_over_hash_type = "warn"
 # Note: no `panic = "abort"` in any profile. PyO3 converts a Rust panic into a Python
 # `PanicException`, which is only possible while unwinding.
 
-# SBML uses the crates.io XML DOM library, while the XML DOM wrapper uses the library in
-# its own Git checkout. Resolve both to the same tag so SBML and the extension share XML types.
+# Every Biodivine package in the extension's dependency graph must resolve to exactly ONE source,
+# or the extension links two copies of a wrapper class and the cross-crate downcasts fail at
+# runtime only (the `biodivine-py-sys` documentation explains why one extension exists). The
+# patches below resolve every crates.io and git requirement on a Biodivine package to the local
+# checkout next to this repository, so `Cargo.lock` holds no git source for any Biodivine package
+# and every package appears once in `cargo tree`. The `scripts/check_sources.py` gate of `make
+# verify` enforces this.
 [patch.crates-io]
-biodivine-lib-xml-dom = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.2.0" }
+# release: switch to a version
+biodivine-lib-xml-dom = { path = "../biodivine-lib-xml-dom" }
+# release: switch to a version
+biodivine-lib-sbml = { path = "../biodivine-lib-sbml" }
+
+# The SBML wrapper takes its XML DOM wrappers from the `biodivine-lib-xml-dom` repository by git
+# tag; resolve that git dependency to the local checkout of the same release.
+[patch."https://github.com/sybila/biodivine-lib-xml-dom"]
+# release: switch to a version
+biodivine-lib-xml-dom-py-sys = { path = "../biodivine-lib-xml-dom/biodivine-lib-xml-dom-py-sys" }
+
+# The model I/O libraries and the SBML wrapper declare their Biodivine siblings by git tag and by
+# path; the path requirements already resolve to these same checkouts, and these patches keep the
+# git-tag requirements on the same sources.
+[patch."https://github.com/sybila/biodivine-lib-sbml"]
+# release: switch to a version
+biodivine-lib-sbml-py-sys = { path = "../biodivine-lib-sbml/biodivine-lib-sbml-py-sys" }

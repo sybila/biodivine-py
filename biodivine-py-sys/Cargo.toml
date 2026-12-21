@@ -29,10 +29,23 @@ abi3 = ["pyo3/abi3-py39"]
 [lints]
 workspace = true
 
-# The wrapper crates are distributed through their Rust libraries' release tags.
+# The wrapper crates are distributed through their Rust libraries' release tags; the root
+# `Cargo.toml` patches every source to the local checkouts while the libraries are developed here.
 [dependencies]
 biodivine-lib-xml-dom-py-sys = { git = "https://github.com/sybila/biodivine-lib-xml-dom", tag = "v0.2.0" }
 biodivine-lib-sbml-py-sys = { git = "https://github.com/sybila/biodivine-lib-sbml", tag = "v0.2.1" }
+# The model I/O libraries: one wrapper crate per library, with every format feature of the
+# io-logical wrapper enabled (the Python package exposes every format, TabularQual CSV and XLSX
+# included). The `bma` feature of the io-logical wrapper pulls `biodivine-lib-io-bma` with its
+# default features OFF, so `param-bn` stays out of this graph (a `make verify` gate asserts it).
+# release: switch to a version
+biodivine-lib-io-logical-py-sys = { path = "../../biodivine-lib-io-logical/biodivine-lib-io-logical-py-sys", features = ["aeon", "bnet", "booleannet", "tabular-qual", "xlsx", "ginsim", "maboss", "sbml", "bma"] }
+# release: switch to a version
+biodivine-lib-io-bma-py-sys = { path = "../../biodivine-lib-io-bma/biodivine-lib-io-bma-py-sys" }
+# The common model itself: the bridge below converts a wrapped BMA model to it and back through
+# the Rust values (the wrapper crates only expose their wrapped values, not each other's).
+# release: switch to a version
+biodivine-lib-io-logical = { path = "../../biodivine-lib-io-logical/crates/io-logical", features = ["bma"] }
 pyo3 = { version = "0.29", features = ["macros"] }
 
 [dev-dependencies]

@@ -27,7 +27,7 @@ fn the_extension_exposes_every_library() {
         let version: String = module.getattr("__version__").unwrap().extract().unwrap();
         assert_eq!(version, env!("CARGO_PKG_VERSION"));
         let all: Vec<String> = module.getattr("__all__").unwrap().extract().unwrap();
-        assert_eq!(all, ["__version__", "xml_dom", "sbml"]);
+        assert_eq!(all, ["__version__", "xml_dom", "sbml", "io_logical", "io_bma"]);
 
         let xml_dom = module.getattr("xml_dom").unwrap();
         let name: String = xml_dom.getattr("__name__").unwrap().extract().unwrap();
@@ -76,5 +76,51 @@ fn the_extension_exposes_every_library() {
             root.is_instance(&xml_dom.getattr("Element").unwrap())
                 .unwrap()
         );
+
+        // The model I/O submodules: the converters of the io-logical wrapper, the BMA wrapper's
+        // classes, and the two bridge functions that convert between the two wrappers' BMA model
+        // classes through the Rust values.
+        let io_logical = module.getattr("io_logical").unwrap();
+        assert!(io_logical.hasattr("LogicalModel").unwrap());
+        assert!(io_logical.hasattr("bma_to_logical").unwrap());
+        assert!(io_logical.hasattr("io_bma_to_logical").unwrap());
+        assert!(io_logical.hasattr("io_logical_to_bma_model").unwrap());
+        let imported = py.import("biodivine_sys.io_logical").unwrap();
+        assert!(imported.is(&io_logical));
+
+        let io_bma = module.getattr("io_bma").unwrap();
+        assert!(io_bma.hasattr("BmaModel").unwrap());
+        let imported = py.import("biodivine_sys.io_bma").unwrap();
+        assert!(imported.is(&io_bma));
+
+        // The bridge, end to end: a BMA model of the BMA wrapper converts to the common model,
+        // and the common model converts back to a BMA model of the BMA wrapper.
+        let model = io_bma
+            .getattr("BmaModel")
+            .unwrap()
+            .call_method1(
+                "from_json_string",
+                (r#"{"Model":{"Name":"bridge","Variables":[{"Name":"a","Id":1,"RangeFrom":0,"RangeTo":1,"Formula":"1"}],"Relationships":[]},"Layout":{}}"#,),
+            )
+            .unwrap();
+        let conversion = io_logical.call_method1("io_bma_to_logical", (model.clone(),)).unwrap();
+        let logical = conversion.getattr("value").unwrap();
+        assert_eq!(logical.len().unwrap(), 1);
+        assert!(!logical
+            .call_method1("find_variable", ("a",))
+            .unwrap()
+            .is_none());
+        let back = io_logical
+            .call_method1("io_logical_to_bma_model", (logical,))
+            .unwrap()
+            .getattr("value")
+            .unwrap();
+        let text: String = back.getattr("to_json_string").unwrap().call0().unwrap().extract().unwrap();
+        // The common model carries no model name, so the written model has none; the variable is
+        // what survives the round trip.
+        assert!(text.contains("Variables"));
+        assert!(text.contains("\"a\""));
+        // The converted model is the BMA wrapper's class, not the io-logical wrapper's.
+        assert!(back.is_instance(&io_bma.getattr("BmaModel").unwrap()).unwrap());
     });
 }

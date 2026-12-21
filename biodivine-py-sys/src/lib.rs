@@ -9,6 +9,8 @@
 //! | --- | --- | --- |
 //! | `biodivine_sys.xml_dom` | `biodivine-lib-xml-dom-py-sys` | `biodivine-lib-xml-dom` |
 //! | `biodivine_sys.sbml` | `biodivine-lib-sbml-py-sys` | `biodivine-lib-sbml` |
+//! | `biodivine_sys.io_logical` | `biodivine-lib-io-logical-py-sys` | the model I/O libraries |
+//! | `biodivine_sys.io_bma` | `biodivine-lib-io-bma-py-sys` | `biodivine-lib-io-bma` |
 //!
 //! # Why one extension
 //!
@@ -35,6 +37,8 @@
 //! must declare `module = "biodivine_sys.<name>"`, so that the module path they report is the one
 //! they can be imported from.
 #![deny(rustdoc::broken_intra_doc_links, rustdoc::private_intra_doc_links)]
+
+mod bridge;
 
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList};
@@ -67,6 +71,14 @@ pub fn biodivine_sys(module: &Bound<'_, PyModule>) -> PyResult<()> {
     // The SBML wrappers build on the XML DOM ones: an SBML object's `element` is xml-dom's
     // `Element`, so the two submodules share one Python class per XML type.
     add_submodule(module, "sbml", biodivine_lib_sbml_sys::register)?;
+    // The model I/O bindings: the common model, the format converters and the format models. The
+    // bridge module adds the two functions that convert between the BMA wrapper's model class and
+    // the common model (only this crate links both wrappers, so only here the two can meet).
+    add_submodule(module, "io_logical", |submodule| {
+        biodivine_lib_io_logical_py_sys::register(submodule)?;
+        bridge::register(submodule)
+    })?;
+    add_submodule(module, "io_bma", biodivine_lib_io_bma_py_sys::register)?;
 
     Ok(())
 }
