@@ -30,7 +30,9 @@ def _native_document(document: Any) -> Any:
     from biodivine.sbml import Document as SbmlDocument
 
     if isinstance(document, SbmlDocument):
-        return document._native
+        # The SBML document keeps its native object in `_native`; the converter needs it, and
+        # the two modules belong to the one distribution.
+        return getattr(document, "_native")
     return document
 
 

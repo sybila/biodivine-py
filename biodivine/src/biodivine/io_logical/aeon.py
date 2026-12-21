@@ -95,7 +95,7 @@ def to_logical(model: Any) -> Conversion:
 
 
 def from_logical(
-    model: Any, options: ConversionOptions = None
+    model: Any, options: Optional[ConversionOptions] = None
 ) -> Conversion:
     """The common model as an `.aeon` model. See :meth:`AeonModel.from_logical`."""
     native = _sys.aeon_from_logical(native_logical(model), native_options(options))

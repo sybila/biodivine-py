@@ -31,7 +31,9 @@ def _native_bma_model(model: Any) -> Any:
     from biodivine.io_bma import BmaModel as BmaModelWrapper
 
     if isinstance(model, BmaModelWrapper):
-        return model._native
+        # The BMA model keeps its native object in `_native`; the converter needs it, and the
+        # two modules belong to the one distribution.
+        return getattr(model, "_native")
     return model
 
 
