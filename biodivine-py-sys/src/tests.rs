@@ -138,5 +138,35 @@ fn the_extension_exposes_every_library() {
             back.is_instance(&io_bma.getattr("BmaModel").unwrap())
                 .unwrap()
         );
+
+        // The bridge carries the options of the caller: the BMA import options and the
+        // conversion options are optional arguments, and a default options object behaves
+        // like no options at all.
+        let import_options = io_logical
+            .getattr("BmaImportOptions")
+            .unwrap()
+            .call0()
+            .unwrap();
+        let defaulted = io_logical
+            .call_method1("io_bma_to_logical", (model.clone(), import_options))
+            .unwrap()
+            .getattr("value")
+            .unwrap();
+        assert_eq!(defaulted.len().unwrap(), 1);
+        let options = io_logical
+            .getattr("ConversionOptions")
+            .unwrap()
+            .call0()
+            .unwrap();
+        let back_with_options = io_logical
+            .call_method1("io_logical_to_bma_model", (defaulted, options))
+            .unwrap()
+            .getattr("value")
+            .unwrap();
+        assert!(
+            back_with_options
+                .is_instance(&io_bma.getattr("BmaModel").unwrap())
+                .unwrap()
+        );
     });
 }

@@ -13,7 +13,9 @@
 //! back as a `biodivine.io_bma` model.
 
 use biodivine_lib_io_bma_py_sys::PyBmaModel;
-use biodivine_lib_io_logical_py_sys::{PyConversion, PyLogicalModel};
+use biodivine_lib_io_logical_py_sys::{
+    PyBmaImportOptions, PyConversion, PyConversionOptions, PyLogicalModel,
+};
 use pyo3::prelude::*;
 use pyo3::types::PyModule;
 
@@ -23,15 +25,26 @@ use pyo3::types::PyModule;
 /// model class: the Rust value behind the argument is handed to the Rust converter directly, and
 /// the result is wrapped in the common model's class. The GIL is released around the conversion.
 ///
+/// `options` are the BMA import options (the table-size limit); without them the default options
+/// apply.
+///
 /// # Errors
 ///
-/// Raises `TypeError` when the argument is not a BMA model of the BMA wrapper, or
-/// `ConversionError` (carrying every entry) when the conversion fails.
-#[pyfunction]
-fn io_bma_to_logical(py: Python<'_>, model: &PyBmaModel) -> PyResult<PyConversion> {
+/// Raises `TypeError` when the arguments are not of the expected classes, or `ConversionError`
+/// (carrying every entry) when the conversion fails.
+#[pyfunction(signature = (model, options = None))]
+fn io_bma_to_logical(
+    py: Python<'_>,
+    model: &PyBmaModel,
+    options: Option<&PyBmaImportOptions>,
+) -> PyResult<PyConversion> {
     let inner = model.rust_model().clone();
+    let import_options = options.map(|options| *options.inner());
     let conversion = py
-        .detach(move || biodivine_lib_io_logical::bma::to_logical(&inner))
+        .detach(move || match &import_options {
+            Some(options) => biodivine_lib_io_logical::bma::to_logical_with(&inner, options),
+            None => biodivine_lib_io_logical::bma::to_logical(&inner),
+        })
         .map_err(|error| biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error))?;
     let report = conversion.report().clone();
     let value = PyLogicalModel::from_inner(conversion.into_value())
@@ -48,15 +61,24 @@ fn io_bma_to_logical(py: Python<'_>, model: &PyBmaModel) -> PyResult<PyConversio
 /// result is a model the BMA side of the package reads, edits and writes. The GIL is released
 /// around the conversion.
 ///
+/// `options` are the conversion options; without them the default options apply.
+///
 /// # Errors
 ///
-/// Raises `TypeError` when the first argument is not a common model, or `ConversionError`
+/// Raises `TypeError` when the arguments are not of the expected classes, or `ConversionError`
 /// (carrying every entry) when the conversion fails.
-#[pyfunction]
-fn io_logical_to_bma_model(py: Python<'_>, model: &PyLogicalModel) -> PyResult<PyConversion> {
+#[pyfunction(signature = (model, options = None))]
+fn io_logical_to_bma_model(
+    py: Python<'_>,
+    model: &PyLogicalModel,
+    options: Option<&PyConversionOptions>,
+) -> PyResult<PyConversion> {
     let inner = model.inner().clone();
+    let conversion_options = options
+        .map(|options| options.inner().clone())
+        .unwrap_or_default();
     let conversion = py
-        .detach(move || biodivine_lib_io_logical::bma::from_logical(&inner, &Default::default()))
+        .detach(move || biodivine_lib_io_logical::bma::from_logical(&inner, &conversion_options))
         .map_err(|error| biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error))?;
     let report = conversion.report().clone();
     let value = PyBmaModel::from(conversion.into_value())
