@@ -7,6 +7,8 @@ package, implemented in Rust and wrapped in idiomatic Python classes:
 | --- | --- |
 | {doc}`biodivine.xml_dom <xml_dom/index>` | build, parse, edit, validate and serialize XML documents, with full namespace support and thread-safe documents |
 | {doc}`biodivine.sbml <sbml/index>` | read, edit and validate SBML documents, including their MathML formulas and the SBML packages |
+| {doc}`biodivine.io_logical <io_logical/index>` | read, write and convert Boolean and multi-valued models in every format: `.aeon`, `.bnet`, BooleanNet, TabularQual, GINsim, MaBoSS, SBML-qual and BMA, through one common model |
+| {doc}`biodivine.io_bma <io_bma/index>` | read, write and inspect BMA models: their networks, their update functions and their evaluation |
 
 ## Installation
 
@@ -65,4 +67,6 @@ runnable examples in Python and Rust.
 :caption: Libraries
 xml_dom/index
 sbml/index
+io_logical/index
+io_bma/index
 ```

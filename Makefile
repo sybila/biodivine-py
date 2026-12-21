@@ -40,13 +40,16 @@ lint:
 	cargo fmt --check
 	cargo clippy --workspace --all-targets -- -D warnings
 	$(VENV)/bin/ruff check biodivine scripts
+	# The extension must hold exactly one source per Biodivine package (no git sources, no two
+	# copies of a wrapper class) and no `biodivine-lib-param-bn` in its graph.
+	$(PYTHON) scripts/check_sources.py
 
 docs:
 	rm -rf biodivine/docs/_build
 	$(PYTHON) -m sphinx -W -b html biodivine/docs biodivine/docs/_build
 	# `sphinx -W` passes even when a module is missing from the reference, so the build is checked
 	# for the pages of every library: each submodule has to appear in the built HTML.
-	@for module in xml_dom sbml; do \
+	@for module in xml_dom sbml io_logical io_bma; do \
 		test -n "$$(grep -rl "biodivine.$$module" biodivine/docs/_build --include="*.html")" || \
 		{ echo "the API reference has no page for biodivine.$$module"; exit 1; }; \
 	done

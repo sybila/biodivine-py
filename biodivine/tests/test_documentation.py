@@ -33,6 +33,8 @@ def test_the_documentation_has_examples() -> None:
         "README.md",
         "biodivine/README.md",
         "biodivine/docs/index.md",
+        "biodivine/docs/io_bma/index.md",
+        "biodivine/docs/io_logical/index.md",
         "biodivine/docs/sbml/index.md",
         "biodivine/docs/xml_dom/index.md",
     } <= names
