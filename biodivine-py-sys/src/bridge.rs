@@ -32,9 +32,7 @@ fn io_bma_to_logical(py: Python<'_>, model: &PyBmaModel) -> PyResult<PyConversio
     let inner = model.rust_model().clone();
     let conversion = py
         .detach(move || biodivine_lib_io_logical::bma::to_logical(&inner))
-        .map_err(|error| {
-            biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error)
-        })?;
+        .map_err(|error| biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error))?;
     let report = conversion.report().clone();
     let value = PyLogicalModel::from_inner(conversion.into_value())
         .into_pyobject(py)?
@@ -59,9 +57,7 @@ fn io_logical_to_bma_model(py: Python<'_>, model: &PyLogicalModel) -> PyResult<P
     let inner = model.inner().clone();
     let conversion = py
         .detach(move || biodivine_lib_io_logical::bma::from_logical(&inner, &Default::default()))
-        .map_err(|error| {
-            biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error)
-        })?;
+        .map_err(|error| biodivine_lib_io_logical_py_sys::conversion_error_to_pyerr(py, &error))?;
     let report = conversion.report().clone();
     let value = PyBmaModel::from(conversion.into_value())
         .into_pyobject(py)?

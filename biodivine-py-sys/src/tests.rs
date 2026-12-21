@@ -27,7 +27,10 @@ fn the_extension_exposes_every_library() {
         let version: String = module.getattr("__version__").unwrap().extract().unwrap();
         assert_eq!(version, env!("CARGO_PKG_VERSION"));
         let all: Vec<String> = module.getattr("__all__").unwrap().extract().unwrap();
-        assert_eq!(all, ["__version__", "xml_dom", "sbml", "io_logical", "io_bma"]);
+        assert_eq!(
+            all,
+            ["__version__", "xml_dom", "sbml", "io_logical", "io_bma"]
+        );
 
         let xml_dom = module.getattr("xml_dom").unwrap();
         let name: String = xml_dom.getattr("__name__").unwrap().extract().unwrap();
@@ -103,24 +106,37 @@ fn the_extension_exposes_every_library() {
                 (r#"{"Model":{"Name":"bridge","Variables":[{"Name":"a","Id":1,"RangeFrom":0,"RangeTo":1,"Formula":"1"}],"Relationships":[]},"Layout":{}}"#,),
             )
             .unwrap();
-        let conversion = io_logical.call_method1("io_bma_to_logical", (model.clone(),)).unwrap();
+        let conversion = io_logical
+            .call_method1("io_bma_to_logical", (model.clone(),))
+            .unwrap();
         let logical = conversion.getattr("value").unwrap();
         assert_eq!(logical.len().unwrap(), 1);
-        assert!(!logical
-            .call_method1("find_variable", ("a",))
-            .unwrap()
-            .is_none());
+        assert!(
+            !logical
+                .call_method1("find_variable", ("a",))
+                .unwrap()
+                .is_none()
+        );
         let back = io_logical
             .call_method1("io_logical_to_bma_model", (logical,))
             .unwrap()
             .getattr("value")
             .unwrap();
-        let text: String = back.getattr("to_json_string").unwrap().call0().unwrap().extract().unwrap();
+        let text: String = back
+            .getattr("to_json_string")
+            .unwrap()
+            .call0()
+            .unwrap()
+            .extract()
+            .unwrap();
         // The common model carries no model name, so the written model has none; the variable is
         // what survives the round trip.
         assert!(text.contains("Variables"));
         assert!(text.contains("\"a\""));
         // The converted model is the BMA wrapper's class, not the io-logical wrapper's.
-        assert!(back.is_instance(&io_bma.getattr("BmaModel").unwrap()).unwrap());
+        assert!(
+            back.is_instance(&io_bma.getattr("BmaModel").unwrap())
+                .unwrap()
+        );
     });
 }
